@@ -6,29 +6,31 @@ import { HERO_STORIES } from '../src/stories.ts';
 
 const CHROMIUM = '/usr/local/bin/chromium';
 
-// Per-scene editorial framing positions (calibrated to visual focal bands)
+// Per-scene editorial focal positions for all 13 unified gouache paintings
 const SCENE_OBJECT_POSITIONS = {
-  'scene01_kyiv.png': 'center 52%',
-  'scene02_kim.png': 'center 55%',
-  'scene03_nepal.png': 'center 58%',
-  'scene05_saudi.png': 'center 60%',
-  'scene06_crypto.png': 'center 52%',
-  'scene07_senate.png': 'center 48%',
+  'scene01_kyiv.png': 'center 54%',
+  'scene02_kim.png': 'center 56%',
+  'scene03_nepal.png': 'center 56%',
+  'scene04_elnino.png': 'center 54%',
+  'scene05_saudi.png': 'center 62%',
+  'scene06_crypto.png': 'center 50%',
+  'scene07_senate.png': 'center 46%',
   'scene08_europa.png': 'center 50%',
-  'scene09_eumeta.png': 'center 67%',
+  'scene09_eumeta.png': 'center 82%',
   'scene10_caracas.png': 'center 56%',
-  'scene11_ethiopia.png': 'center 52%',
-  'scene13_papua.png': 'center 52%',
+  'scene11_ethiopia.png': 'center 62%',
+  'scene12_india.png': 'center 56%',
+  'scene13_papua.png': 'center 58%',
 };
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  let variant = 'edition29';
+  let variant = 'atlas29';
   let out = resolve('entry.png');
   let auditDir = null;
-  let artDir = '/tmp/r3-art';
-  let format = 'auto'; // 'auto' | 'png' | 'jpeg'
-  let scale = 2; // 2x supersampling -> Lanczos downsample to 1024x1024
+  let artDir = '/tmp/r4-art';
+  let format = 'auto';
+  let scale = 2;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--variant' && args[i + 1]) {
       variant = args[++i];
@@ -83,7 +85,7 @@ function main() {
   const rawPngPath = resolve(workDir, `${variant}-raw.png`);
   writeFileSync(htmlPath, html, 'utf8');
 
-  // 1. Run headless DOM overflow audit at 1x exact 1024x1024 layout
+  // 1. Headless DOM overflow audit at exact 1x 1024x1024
   const dom = execFileSync(
     CHROMIUM,
     [
@@ -96,7 +98,7 @@ function main() {
       '--dump-dom',
       `file://${htmlPath}`,
     ],
-    { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
+    { encoding: 'utf8', maxBuffer: 48 * 1024 * 1024 }
   );
 
   const match = dom.match(/id="__overflow_audit"\s+data-overflows="([^"]*)"/);
@@ -117,7 +119,7 @@ function main() {
     console.warn(`[${variant}] Overflow audit marker not found in DOM`);
   }
 
-  // 2. Render supersampled screenshot (2048x2048 when scale=2 -> crisp Lanczos downsample to 1024x1024)
+  // 2. Render 2x supersampled screenshot -> crisp Lanczos downsample to 1024x1024
   execFileSync(CHROMIUM, [
     '--headless=new',
     '--no-sandbox',
@@ -131,27 +133,22 @@ function main() {
     `file://${htmlPath}`,
   ]);
 
-  // 3. Downsample & encode cleanly under 1 MiB (lossless PNG if <= 900KB, else crisp 4:4:4 JPEG per RULES.txt)
+  // 3. Downsample & encode cleanly (lossless PNG if <= 960 KB, else razor-sharp 4:4:4 JPEG q=94)
   const pyScript = `
-import io, os, sys, zlib, struct
-import numpy as np
+import io, os, sys
 from PIL import Image
 
 raw_path, out_path, work_dir, variant, fmt = sys.argv[1:6]
 raw = Image.open(raw_path).convert("RGB")
-if raw.size != (1024, 1024):
-    img = raw.resize((1024, 1024), Image.Resampling.LANCZOS)
-else:
-    img = raw
+img = raw.resize((1024, 1024), Image.Resampling.LANCZOS) if raw.size != (1024, 1024) else raw
 
 def build_png(pil_img):
     buf = io.BytesIO()
     pil_img.save(buf, format="PNG", optimize=True, compress_level=9)
     return buf.getvalue()
 
-def build_jpeg(pil_img, quality=93):
+def build_jpeg(pil_img, quality=94):
     buf = io.BytesIO()
-    # subsampling=0 (4:4:4) eliminates chroma bleed around razor-sharp serif/sans text!
     pil_img.save(buf, format="JPEG", quality=quality, subsampling=0, optimize=True, progressive=False)
     return buf.getvalue()
 
@@ -162,32 +159,31 @@ if fmt == "png":
     chosen_bytes = build_png(img)
     chosen_fmt = "PNG"
 elif fmt == "jpeg":
-    for q in (94, 92, 90, 88):
+    for q in (94, 93, 92, 90):
         cand = build_jpeg(img, q)
-        if len(cand) <= 950_000:
+        if len(cand) <= 820_000:
             chosen_bytes = cand
             chosen_fmt = f"JPEG(q={q},4:4:4)"
             break
 else:
     png_bytes = build_png(img)
-    if len(png_bytes) <= 920_000:
+    if len(png_bytes) <= 950_000:
         chosen_bytes = png_bytes
         chosen_fmt = "PNG"
     else:
-        for q in (93, 92, 90, 88, 86):
+        for q in (93, 92, 90, 88):
             cand = build_jpeg(img, q)
-            if len(cand) <= 645_000:
+            if len(cand) <= 650_000:
                 chosen_bytes = cand
                 chosen_fmt = f"JPEG(q={q},4:4:4)"
                 break
         if chosen_bytes is None:
-            chosen_bytes = build_jpeg(img, 85)
-            chosen_fmt = "JPEG(q=85,4:4:4)"
+            chosen_bytes = build_jpeg(img, 86)
+            chosen_fmt = "JPEG(q=86,4:4:4)"
 
 with open(out_path, "wb") as f:
     f.write(chosen_bytes)
 
-# Reload the FINAL encoded file for visual audit thumbnails & quadrants (true WYSIWYG QA!)
 final_img = Image.open(out_path).convert("RGB")
 assert final_img.size == (1024, 1024), f"Expected 1024x1024, got {final_img.size}"
 

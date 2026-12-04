@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261203/hajilok/news-image-20261203-agy/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?ref=41fw6r6c)
 [![reward](https://make.fun/badge/news-image-20261203/hajilok/news-image-20261203-agy/reward.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?ref=41fw6r6c)
 
-An illustrated one-day world news front page (`1024×1024`, stored as `entry.png`) summarizing **Thursday, 3 December 2026** across 29 sourced stories, 13 bespoke editorial scenes & graphics, and all 6 continents, paired with a collision-free 13-pin global locator map, a verified 3 December markets close strip, and a 4-column regional world wire briefing.
+An illustrated one-day world news front page (`1024×1024`, stored as `entry.png`) summarizing **Thursday, 3 December 2026** across 29 sourced stories, 13 original gouache-and-ink editorial illustrations, and all 6 continents, paired with a warm-parchment 13-pin global dispatch atlas, a verified 3 December markets close strip, and a 4-column regional world wire briefing.
 
 ## Runtime Entrypoint
 
@@ -17,6 +17,6 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ## Architecture
 
 - `src/stories.ts`: Verified, date-audited Thursday 3 December 2026 dataset (13 hero stories, 16 regional wire briefs, 6 verified market closes).
-- `src/worldmap.ts`: Clean vector continent geometry and collision-resolved 13-pin global dispatch map with 5 category swatches.
-- `src/illustrations.ts`: Editorial vector data graphics (WMO El Niño Pacific SST/anomaly chart, Ethiopia charter architecture, India 850-seat Lok Sabha hemicycle, Indonesian Papua relief map) and markets close sparklines.
-- `src/layout.ts` & `scripts/render.mjs`: Deterministic broadsheet HTML/SVG composition combining 9 bespoke gouache-ink editorial paintings and 4 vector graphics, 2× supersampled via headless Chromium and encoded into `entry.png`.
+- `src/worldmap.ts`: Clean vector continent geometry and collision-resolved warm-parchment 13-pin global dispatch atlas with 5 category swatches.
+- `src/illustrations.ts`: Editorial broadsheet markets close sparkline charts.
+- `src/layout.ts` & `scripts/render.mjs`: Deterministic 4-column illustrated broadsheet HTML/SVG composition uniting 13 bespoke gouache-and-ink editorial paintings, 2× supersampled via headless Chromium and encoded into `entry.png`.
