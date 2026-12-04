@@ -15,7 +15,7 @@ const SCENE_OBJECT_POSITIONS = {
   'scene06_crypto.png': 'center 52%',
   'scene07_senate.png': 'center 48%',
   'scene08_europa.png': 'center 50%',
-  'scene09_eumeta.png': 'center 70%',
+  'scene09_eumeta.png': 'center 67%',
   'scene10_caracas.png': 'center 56%',
   'scene11_ethiopia.png': 'center 52%',
   'scene13_papua.png': 'center 52%',

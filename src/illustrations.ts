@@ -49,25 +49,25 @@ function sceneWmoElNino(w: number, h: number): string {
       <path d="M158 0 L122 0 L129 14 L144 30 L138 44 L141 60 L150 88 L158 88 Z"/>
     </g>
     <!-- Crisp ink callout label -->
-    <rect x="31" y="7" width="84" height="17" rx="2.5" fill="#142030"/>
-    <text x="73" y="18.8" text-anchor="middle" font-family="${SANS}" font-size="11" font-weight="800" fill="#FDE68A">+3.6–3.7°C</text>
-    <text x="4" y="83" font-family="${SANS}" font-size="7.4" font-weight="800" fill="#334E68">EQUATORIAL PACIFIC SST</text>
+    <rect x="31" y="9" width="84" height="16.5" rx="2.5" fill="#142030"/>
+    <text x="73" y="20.4" text-anchor="middle" font-family="${SANS}" font-size="11" font-weight="800" fill="#FDE68A">+3.6–3.7°C</text>
+    <text x="5" y="79" font-family="${SANS}" font-size="7.4" font-weight="800" fill="#334E68">EQUATORIAL PACIFIC SST</text>
     <!-- Right Economist bar chart: Peak Niño 3.4 Anomaly -->
-    <text x="201" y="11" text-anchor="middle" font-family="${SANS}" font-size="7.5" font-weight="800" fill="#142030">PEAK ANOMALY</text>
+    <text x="201" y="13" text-anchor="middle" font-family="${SANS}" font-size="7.5" font-weight="800" fill="#142030">PEAK ANOMALY</text>
     <g stroke="#D6CEBE" stroke-width="0.7">
-      <line x1="164" y1="28" x2="238" y2="28"/><line x1="164" y1="43" x2="238" y2="43"/><line x1="164" y1="58" x2="238" y2="58"/>
+      <line x1="164" y1="28" x2="238" y2="28"/><line x1="164" y1="42" x2="238" y2="42"/><line x1="164" y1="56" x2="238" y2="56"/>
     </g>
-    <line x1="164" y1="72" x2="238" y2="72" stroke="#142030" stroke-width="1.1"/>
+    <line x1="164" y1="69" x2="238" y2="69" stroke="#142030" stroke-width="1.1"/>
     <!-- 1997 (+2.4°C), 2015 (+2.6°C), 2026 (+3.7°C RECORD) -->
-    <rect x="169" y="44" width="16" height="28" rx="1.2" fill="#8C9EAE"/>
-    <text x="177" y="41" text-anchor="middle" font-family="${SANS}" font-size="7.3" font-weight="800" fill="#475569">+2.4°</text>
-    <rect x="193" y="41" width="16" height="31" rx="1.2" fill="#D97706"/>
-    <text x="201" y="38" text-anchor="middle" font-family="${SANS}" font-size="7.3" font-weight="800" fill="#92400E">+2.6°</text>
-    <rect x="217" y="25" width="17" height="47" rx="1.2" fill="#B91C1C"/>
-    <text x="225.5" y="22.2" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="900" fill="#991B1B">+3.7°</text>
-    <text x="177" y="82.5" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="700" fill="#475569">1997</text>
-    <text x="201" y="82.5" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="700" fill="#475569">2015</text>
-    <text x="225.5" y="82.5" text-anchor="middle" font-family="${SANS}" font-size="8.2" font-weight="900" fill="#991B1B">2026</text>`
+    <rect x="169" y="43" width="16" height="26" rx="1.2" fill="#8C9EAE"/>
+    <text x="177" y="40" text-anchor="middle" font-family="${SANS}" font-size="7.3" font-weight="800" fill="#475569">+2.4°</text>
+    <rect x="193" y="40" width="16" height="29" rx="1.2" fill="#D97706"/>
+    <text x="201" y="37" text-anchor="middle" font-family="${SANS}" font-size="7.3" font-weight="800" fill="#92400E">+2.6°</text>
+    <rect x="217" y="25" width="17" height="44" rx="1.2" fill="#B91C1C"/>
+    <text x="225.5" y="22.4" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="900" fill="#991B1B">+3.7°</text>
+    <text x="177" y="79" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="700" fill="#475569">1997</text>
+    <text x="201" y="79" text-anchor="middle" font-family="${SANS}" font-size="7.8" font-weight="700" fill="#475569">2015</text>
+    <text x="225.5" y="79" text-anchor="middle" font-family="${SANS}" font-size="8.2" font-weight="900" fill="#991B1B">2026</text>`
   );
 }
 
@@ -148,11 +148,11 @@ function sceneEthiopiaPresidency(w: number, h: number): string {
       <circle cx="227.5" cy="58.5" r="5.4" fill="#A62323" stroke="#1C2836" stroke-width="0.9"/>
       <circle cx="227.5" cy="58.5" r="3.1" fill="none" stroke="#F5D061" stroke-width="0.8"/>
       <!-- Stylized brass gavel below scroll -->
-      <g transform="translate(168, 76) rotate(-14)">
+      <g transform="translate(168, 74) rotate(-14)">
         <rect x="0" y="-2.2" width="28" height="4.4" rx="1.5" fill="#7C4D2B" stroke="#1C2836" stroke-width="0.8"/>
-        <rect x="24" y="-6.5" width="9" height="13" rx="1.8" fill="#D4A143" stroke="#1C2836" stroke-width="0.9"/>
+        <rect x="24" y="-6.2" width="9" height="12.4" rx="1.8" fill="#D4A143" stroke="#1C2836" stroke-width="0.9"/>
       </g>
-      <text x="202" y="82.5" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#475569">JOINT VOTE</text>
+      <text x="202" y="79.5" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#475569">JOINT VOTE</text>
     </g>`
   );
 }
@@ -169,31 +169,31 @@ function sceneIndiaParliament(w: number, h: number): string {
     <rect x="0" y="0" width="244" height="2.4" fill="#D97706"/>
     <rect x="0" y="2.4" width="244" height="1.5" fill="#FFFFFF"/>
     <rect x="0" y="3.9" width="244" height="2.2" fill="#19634A"/>
-    <!-- Left expanding Lok Sabha parliamentary hemicycle -->
-    <g transform="translate(74, 74)">
+    <!-- Left expanding Lok Sabha parliamentary hemicycle (safe margins inside 80px card art) -->
+    <g transform="translate(74, 69)">
       <!-- Subtle dotted outer expansion halo -->
-      <path d="M-55 0 A55 55 0 0 1 55 0" fill="none" stroke="#9E937D" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
+      <path d="M-53 0 A53 53 0 0 1 53 0" fill="none" stroke="#9E937D" stroke-width="0.8" stroke-dasharray="2.5 2.5"/>
       <!-- Outer expanded 850-seat ring in muted peacock teal -->
-      <path d="M-51 0 A51 51 0 0 1 51 0 L34 0 A34 34 0 0 0 -34 0 Z" fill="#1F5F63" stroke="#F2ECE0" stroke-width="1"/>
+      <path d="M-49 0 A49 49 0 0 1 49 0 L33 0 A33 33 0 0 0 -33 0 Z" fill="#1F5F63" stroke="#F2ECE0" stroke-width="1"/>
       <!-- Inner existing 543-seat ring in archival slate blue -->
-      <path d="M-32 0 A32 32 0 0 1 32 0 L16 0 A16 16 0 0 0 -16 0 Z" fill="#5A7A9A" stroke="#F2ECE0" stroke-width="0.9"/>
+      <path d="M-31 0 A31 31 0 0 1 31 0 L15 0 A15 15 0 0 0 -15 0 Z" fill="#5A7A9A" stroke="#F2ECE0" stroke-width="0.9"/>
       <!-- Highlighted 33% Women's Quota 60-degree ochre-gold wedge -->
-      <path d="M25.5 -44.2 A51 51 0 0 1 51 0 L16 0 A16 16 0 0 0 8 -13.9 Z" fill="#D98A1F" stroke="#F2ECE0" stroke-width="1.1"/>
+      <path d="M24.5 -42.4 A49 49 0 0 1 49 0 L15 0 A15 15 0 0 0 7.5 -13 Z" fill="#D98A1F" stroke="#F2ECE0" stroke-width="1.1"/>
       <!-- Speaker podium center -->
-      <circle cx="0" cy="-2" r="5.5" fill="#142030"/>
-      <text x="-15" y="-16" text-anchor="middle" font-family="${SANS}" font-size="8.0" font-weight="800" fill="#FFFFFF">543</text>
-      <text x="-24" y="-31" text-anchor="middle" font-family="${SANS}" font-size="8.3" font-weight="900" fill="#FDE68A">850</text>
-      <text x="31" y="-15" text-anchor="middle" font-family="${SANS}" font-size="8.4" font-weight="900" fill="#142030">33%</text>
+      <circle cx="0" cy="-2" r="5.2" fill="#142030"/>
+      <text x="-14.5" y="-15" text-anchor="middle" font-family="${SANS}" font-size="8.0" font-weight="800" fill="#FFFFFF">543</text>
+      <text x="-23" y="-29.5" text-anchor="middle" font-family="${SANS}" font-size="8.3" font-weight="900" fill="#FDE68A">850</text>
+      <text x="29.5" y="-14" text-anchor="middle" font-family="${SANS}" font-size="8.4" font-weight="900" fill="#142030">33%</text>
     </g>
-    <text x="74" y="84.5" text-anchor="middle" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#475569">LOK SABHA · 543 → 850</text>
-    <!-- Right crisp Economist editorial stat column (100% clear right margin) -->
-    <line x1="138" y1="11" x2="138" y2="81" stroke="#C6BCA8" stroke-width="1"/>
-    <text x="145" y="22.5" font-family="${SANS}" font-size="8.0" font-weight="800" fill="#1F5F63">132ND AMENDMENT</text>
-    <text x="145" y="40.5" font-family="${SERIF}" font-size="16.2" font-weight="900" fill="#142030">850 SEATS</text>
-    <rect x="145" y="46" width="84" height="14" rx="2" fill="#142030"/>
-    <text x="187" y="56.2" text-anchor="middle" font-family="${SANS}" font-size="8.6" font-weight="800" fill="#FDE68A">PASSED 177–65</text>
-    <text x="145" y="72.5" font-family="${SANS}" font-size="8.9" font-weight="900" fill="#B45309">33% WOMEN’S QUOTA</text>
-    <text x="145" y="82.5" font-family="${SANS}" font-size="7.3" font-weight="700" fill="#475569">ACTIVE FOR 2029 POLLS</text>`
+    <text x="74" y="79.5" text-anchor="middle" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#475569">LOK SABHA · 543 → 850</text>
+    <!-- Right crisp Economist editorial stat column (100% clear margins top/bottom/right) -->
+    <line x1="138" y1="11" x2="138" y2="79" stroke="#C6BCA8" stroke-width="1"/>
+    <text x="145" y="21.5" font-family="${SANS}" font-size="8.0" font-weight="800" fill="#1F5F63">132ND AMENDMENT</text>
+    <text x="145" y="38.5" font-family="${SERIF}" font-size="16.2" font-weight="900" fill="#142030">850 SEATS</text>
+    <rect x="145" y="43.5" width="84" height="14" rx="2" fill="#142030"/>
+    <text x="187" y="53.7" text-anchor="middle" font-family="${SANS}" font-size="8.6" font-weight="800" fill="#FDE68A">PASSED 177–65</text>
+    <text x="145" y="69.5" font-family="${SANS}" font-size="8.9" font-weight="900" fill="#B45309">33% WOMEN’S QUOTA</text>
+    <text x="145" y="79" font-family="${SANS}" font-size="7.3" font-weight="700" fill="#475569">ACTIVE FOR 2029 POLLS</text>`
   );
 }
 
@@ -218,8 +218,8 @@ function sceneIndonesiaPapua(w: number, h: number): string {
       <line x1="58" y1="0" x2="58" y2="88"/><line x1="124" y1="0" x2="124" y2="88"/><line x1="184" y1="0" x2="184" y2="88"/>
     </g>
     <!-- Sea captions -->
-    <text x="116" y="12" font-family="${SANS}" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#526F86">PACIFIC OCEAN</text>
-    <text x="94" y="82" font-family="${SANS}" font-size="7" font-weight="700" letter-spacing="0.7" fill="#526F86">ARAFURA SEA</text>
+    <text x="116" y="13.5" font-family="${SANS}" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#526F86">PACIFIC OCEAN</text>
+    <text x="94" y="79" font-family="${SANS}" font-size="7" font-weight="700" letter-spacing="0.7" fill="#526F86">ARAFURA SEA</text>
 
     <!-- Western Papua / Bird's Head & Indonesian Papua landmass (highlighted warm terracotta-ochre) -->
     <path d="M18 19 L34 15 L48 19 L54 27 L46 33 L56 37 L69 29 L82 28 L96 22 L119 25 L146 27 L166 29 L166 78 L153 79 L139 69 L126 67 L111 58 L92 53 L74 47 L56 46 L42 40 L26 36 L16 28 Z"
@@ -256,10 +256,10 @@ function sceneIndonesiaPapua(w: number, h: number): string {
     <text x="103" y="42" text-anchor="end" font-family="${SANS}" font-size="7" font-weight="800" fill="#7F1D1D">Timika</text>
 
     <!-- Crisp bottom-left Economist editorial summary box (leaves top-left clear for scene badge #13) -->
-    <rect x="6" y="54" width="76" height="28" rx="2" fill="#FFFCF6" stroke="#A62323" stroke-width="1"/>
-    <rect x="6" y="54" width="3" height="28" fill="#A62323"/>
-    <text x="13" y="66.5" font-family="${SERIF}" font-size="10.2" font-weight="900" fill="#991B1B">38 DEAD</text>
-    <text x="13" y="76.5" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#334155">3-DAY RIOTS</text>`
+    <rect x="6" y="52" width="76" height="27" rx="2" fill="#FFFCF6" stroke="#A62323" stroke-width="1"/>
+    <rect x="6" y="52" width="3" height="27" fill="#A62323"/>
+    <text x="13" y="64" font-family="${SERIF}" font-size="10.2" font-weight="900" fill="#991B1B">38 DEAD</text>
+    <text x="13" y="74" font-family="${SANS}" font-size="7.2" font-weight="800" fill="#334155">3-DAY RIOTS</text>`
   );
 }
 

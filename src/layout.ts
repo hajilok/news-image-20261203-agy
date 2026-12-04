@@ -75,7 +75,7 @@ function renderLeadStory(story: HeroStory, artAssets: ArtAssetMap): string {
 
 function renderHeroCard(story: HeroStory, artAssets: ArtAssetMap): string {
   const rs = REGION_STYLES[story.region];
-  const artwork = renderHeroArtwork(story, 243, 86, artAssets);
+  const artwork = renderHeroArtwork(story, 243, 80, artAssets);
   return `
     <article class="story-card" style="--accent:${rs.color};">
       <div class="card-art">
@@ -242,7 +242,7 @@ export function renderEditionHtml(
         #F6F1E6;
     }
 
-    /* MASTHEAD (63px) */
+    /* MASTHEAD (63px — 2 bold archival rows so THURSDAY, 3 DECEMBER 2026 dominates at 41px!) */
     .masthead {
       height: 63px;
       flex: 0 0 63px;
@@ -250,46 +250,43 @@ export function renderEditionHtml(
       flex-direction: column;
       justify-content: space-between;
     }
-    .mh-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 8.1px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      line-height: 1.05;
-      padding-top: 2px;
-    }
     .mh-main {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       line-height: 1;
+      padding-top: 1px;
     }
     .mh-date {
       font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', Georgia, serif;
-      font-size: 29.5px;
+      font-size: 41px;
       font-weight: 900;
-      letter-spacing: 0.85px;
+      letter-spacing: 0.65px;
       line-height: 0.96;
+      white-space: nowrap;
     }
     .mh-diamond {
-      font-size: 12px;
-      transform: translateY(-4px);
+      font-size: 14px;
+      line-height: 1;
     }
     .mh-scope {
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      gap: 9px;
-      font-size: 8.0px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+      gap: 8px;
+      font-size: 8.3px;
+      font-weight: 800;
+      letter-spacing: 0.55px;
       line-height: 1.1;
-      padding-top: 2px;
-      padding-bottom: 1px;
+      padding-top: 2.5px;
       border-top: 1px solid #CFC6B2;
+      white-space: nowrap;
+    }
+    .mh-scope-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
     ${mastheadCss}
 
@@ -402,8 +399,8 @@ export function renderEditionHtml(
     .card-art {
       position: relative;
       width: 243px;
-      height: 84px;
-      flex: 0 0 84px;
+      height: 80px;
+      flex: 0 0 80px;
       overflow: hidden;
       border-bottom: 1px solid #DED6C4;
       background: #EAE4D7;
@@ -475,16 +472,16 @@ export function renderEditionHtml(
     }
     .card-hl {
       font-family: 'Noto Serif', 'Liberation Serif', Georgia, serif;
-      font-size: 11.1px;
+      font-size: 11.2px;
       font-weight: 800;
-      line-height: 1.14;
-      color: #111827;
-      letter-spacing: -0.1px;
+      line-height: 1.13;
+      color: #0B1320;
+      letter-spacing: -0.15px;
     }
     .card-deck {
-      font-size: 8.95px;
-      line-height: 1.21;
-      color: #334155;
+      font-size: 9.6px;
+      line-height: 1.20;
+      color: #273444;
     }
 
     /* MARKETS CLOSE STRIP (26px) */
@@ -608,7 +605,7 @@ export function renderEditionHtml(
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 2px 0;
+      padding: 1.5px 0;
       border-bottom: 1px dotted #D4CCB8;
       overflow: hidden;
     }
@@ -621,34 +618,37 @@ export function renderEditionHtml(
     }
     .wire-num {
       font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-      font-size: 8.2px;
+      font-size: 8.4px;
       font-weight: 800;
     }
     .wire-place {
       font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-      font-size: 8.3px;
+      font-size: 8.5px;
       font-weight: 800;
       letter-spacing: 0.25px;
       text-transform: uppercase;
     }
     .wire-src {
       margin-left: auto;
-      font-size: 7.2px;
+      font-size: 7.4px;
       font-weight: 600;
       color: #64748B;
     }
     .wire-lead {
-      font-family: 'Noto Serif', 'Liberation Serif', Georgia, serif;
-      font-size: 9.45px;
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 12.2px;
       font-weight: 800;
       line-height: 1.12;
       color: #0B1320;
       margin-top: 1px;
+      letter-spacing: -0.05px;
+      white-space: nowrap;
     }
     .wire-detail {
-      font-size: 8.3px;
-      line-height: 1.15;
-      color: #334155;
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 10.0px;
+      line-height: 1.16;
+      color: #273444;
       margin-top: 1px;
     }
 
@@ -680,23 +680,21 @@ export function renderEditionHtml(
 <body>
 <div class="page">
   <header class="masthead">
-    <div class="mh-top">
-      <span class="mh-eyebrow">${esc(EDITION_META.eyebrow)}</span>
-      <span class="mh-window">${esc(EDITION_META.windowLine)}</span>
-    </div>
     <div class="mh-main">
       <span class="mh-diamond">◆</span>
       <h1 class="mh-date">${esc(EDITION_META.dateHeadline)}</h1>
       <span class="mh-diamond">◆</span>
     </div>
     <div class="mh-scope">
-      <span><strong>29 SOURCED STORIES</strong></span>
-      <span>·</span>
-      <span><strong>13 DRAWN SCENES</strong></span>
-      <span>·</span>
-      <span>ALL 6 CONTINENTS</span>
-      <span>·</span>
-      <span>CONFLICT · DIPLOMACY · CLIMATE · ECONOMY · TECH · SPACE · LAW</span>
+      <span class="mh-eyebrow">THE WORLD IN ONE DAY · FRONT PAGE</span>
+      <span class="mh-scope-center">
+        <span><strong>29 SOURCED STORIES</strong></span>
+        <span>·</span>
+        <span><strong>13 DRAWN SCENES</strong></span>
+        <span>·</span>
+        <span>ALL 6 CONTINENTS</span>
+      </span>
+      <span class="mh-window">00:00–23:59 UTC · PRIMARY WIRES</span>
     </div>
   </header>
 
