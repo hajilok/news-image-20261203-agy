@@ -3,16 +3,22 @@ import {
   HERO_STORIES,
   MARKET_ROWS,
   REGION_STYLES,
-  TIMELINE_ITEMS,
   WIRE_BRIEFS,
   type HeroStory,
   type RegionKey,
   type WireBrief,
 } from './stories.ts';
-import { renderWorldMapSvg, type MapPinInput } from './worldmap.ts';
-import { renderHeroSceneSvg, renderSparklineSvg } from './illustrations.ts';
+import { renderWorldMapSvg } from './worldmap.ts';
+import { renderSparklineSvg, renderVectorDataSceneSvg } from './illustrations.ts';
 
-export type LayoutVariant = 'archival13' | 'monocle13';
+export type LayoutVariant = 'broadsheet29' | 'edition29';
+
+export interface ArtAssetMap {
+  [artFile: string]: {
+    dataUri: string;
+    objectPosition?: string;
+  };
+}
 
 function esc(text: string): string {
   return text
@@ -22,735 +28,722 @@ function esc(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-function renderHeroCard(hero: HeroStory, sceneHeight: number, compactRow = false): string {
-  const style = REGION_STYLES[hero.region];
-  const sceneSvg = renderHeroSceneSvg(hero.sceneId, 245, sceneHeight);
-  return `<article class="hero-card ${compactRow ? 'hero-card-r4' : ''}" style="border-top-color:${style.color}">
-    <div class="hero-art" style="height:${sceneHeight}px">
-      ${sceneSvg}
-      <span class="pin-badge" style="background:${style.color}">${hero.id}</span>
-      <span class="place-pill">${esc(hero.place)}</span>
-    </div>
-    <div class="hero-body">
-      <h3 class="hero-hl">${esc(hero.headline)}</h3>
-      <p class="hero-deck">${esc(hero.deck)}</p>
-      <div class="hero-src">${esc(hero.beat)} · ${esc(hero.source)}</div>
-    </div>
-  </article>`;
+function renderHeroArtwork(
+  story: HeroStory,
+  width: number,
+  height: number,
+  artAssets: ArtAssetMap
+): string {
+  const vectorSvg = renderVectorDataSceneSvg(story.sceneId, width, height);
+  if (vectorSvg) {
+    return `<div class="art-svg">${vectorSvg}</div>`;
+  }
+  const asset = story.artFile ? artAssets[story.artFile] : undefined;
+  if (asset) {
+    const pos = asset.objectPosition ?? 'center center';
+    return `<img class="art-img" src="${asset.dataUri}" alt="${esc(story.headline)}" style="object-position:${pos};"/>`;
+  }
+  return `<div class="art-missing">${esc(story.place)}</div>`;
 }
 
-function renderMarketsTape(): string {
-  const cells = MARKET_ROWS.map((m) => {
-    const deltaCls =
-      m.direction === 'up'
-        ? 'delta-up'
-        : m.direction === 'down'
-          ? 'delta-down'
-          : m.direction === 'warn'
-            ? 'delta-warn'
-            : 'delta-flat';
-    const spark = renderSparklineSvg(m.spark, m.direction, 26, 12);
-    return `<div class="tape-cell">
-      <div class="tape-top">
-        <span class="tape-lbl">${esc(m.label)}</span>
-        <span class="tape-val">${esc(m.value)}</span>
+function renderLeadStory(story: HeroStory, artAssets: ArtAssetMap): string {
+  const rs = REGION_STYLES[story.region];
+  const artwork = renderHeroArtwork(story, 296, 180, artAssets);
+  return `
+    <article class="lead-card" style="--accent:${rs.color};">
+      <div class="lead-art">
+        ${artwork}
+        <span class="scene-num" style="background:${rs.color};">${story.id}</span>
       </div>
-      <div class="tape-bot">
-        <span class="tape-spark">${spark}</span>
-        <span class="tape-delta ${deltaCls}">${esc(m.delta)}</span>
-      </div>
-    </div>`;
-  }).join('\n');
-
-  return `<section class="markets-tape">
-    <div class="tape-head">
-      <span class="tape-title">3 DEC MARKETS</span>
-      <span class="tape-sub">VERIFIED CLOSE</span>
-    </div>
-    <div class="tape-grid">${cells}</div>
-  </section>`;
-}
-
-function renderWireBlock(region: RegionKey, briefs: WireBrief[], softTint = false): string {
-  const style = REGION_STYLES[region];
-  const ids = briefs.map((b) => b.id);
-  const rangeTag = ids.length > 0 ? `#${Math.min(...ids)}–#${Math.max(...ids)}` : '';
-  const itemsHtml = briefs
-    .map(
-      (b) => `<div class="brief-item">
-        <span class="brief-pin" style="background:${style.color}">${b.id}</span>
-        <div class="brief-lines">
-          <div class="brief-head-line">
-            <span class="brief-place" style="color:${style.color}">${esc(b.place)}</span>
-            <strong class="brief-lead">${esc(b.lead)}</strong>
-          </div>
-          <div class="brief-sub-line">
-            <span class="brief-detail">${esc(b.detail)}</span>
-            <span class="brief-src">(${esc(b.source)})</span>
-          </div>
+      <div class="lead-copy">
+        <div class="lead-kicker">
+          <span class="kicker-place" style="color:${rs.color};">${esc(story.place)}</span>
+          <span class="kicker-dot">·</span>
+          <span class="kicker-beat">${esc(story.beat)}</span>
+          <span class="kicker-src">${esc(story.source)}</span>
         </div>
+        <h2 class="lead-hl">${esc(story.headline)}</h2>
+        ${
+          story.statBadge
+            ? `<div class="lead-stat" style="border-left-color:${rs.color};color:${rs.color};">${esc(story.statBadge)}</div>`
+            : ''
+        }
+        <p class="lead-deck">${esc(story.deck)}</p>
+      </div>
+    </article>`;
+}
+
+function renderHeroCard(story: HeroStory, artAssets: ArtAssetMap): string {
+  const rs = REGION_STYLES[story.region];
+  const artwork = renderHeroArtwork(story, 243, 86, artAssets);
+  return `
+    <article class="story-card" style="--accent:${rs.color};">
+      <div class="card-art">
+        ${artwork}
+        <span class="scene-num" style="background:${rs.color};">${story.id}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-kicker">
+          <span class="kicker-place" style="color:${rs.color};">${esc(story.place)}</span>
+          <span class="kicker-src">${esc(story.source)}</span>
+        </div>
+        <h3 class="card-hl">${esc(story.headline)}</h3>
+        <p class="card-deck">${esc(story.deck)}</p>
+      </div>
+    </article>`;
+}
+
+function renderMarketsStrip(): string {
+  const cells = MARKET_ROWS.map((m) => {
+    const dirClass = `dir-${m.direction}`;
+    const spark = renderSparklineSvg(m.spark, m.direction, 26, 12);
+    return `
+      <div class="mkt-cell">
+        <span class="mkt-lbl">${esc(m.label)}</span>
+        <span class="mkt-val">${esc(m.value)}</span>
+        <span class="mkt-delta ${dirClass}">${esc(m.delta)}</span>
+        <span class="mkt-spark">${spark}</span>
+      </div>`;
+  }).join('');
+
+  return `
+    <section class="markets-strip">
+      <div class="mkt-head">
+        <span class="mkt-title">MARKETS CLOSE</span>
+        <span class="mkt-date">3 DEC</span>
+      </div>
+      <div class="mkt-cells">${cells}</div>
+    </section>`;
+}
+
+function renderWireColumn(region: RegionKey, items: WireBrief[]): string {
+  const rs = REGION_STYLES[region];
+  const rows = items
+    .map(
+      (b) => `
+      <div class="wire-item">
+        <div class="wire-top">
+          <span class="wire-num" style="color:${rs.color};">${b.id}</span>
+          <span class="wire-place" style="color:${rs.color};">${esc(b.place)}</span>
+          <span class="wire-src">${esc(b.source)}</span>
+        </div>
+        <div class="wire-lead">${esc(b.lead)}</div>
+        <div class="wire-detail">${esc(b.detail)}</div>
       </div>`
     )
-    .join('\n');
-
-  const bgCss = softTint ? `background:${style.softBg};` : '';
-  return `<section class="wire-block" style="border-color:${style.border};${bgCss}">
-    <header class="wire-head" style="background:${style.color}">
-      <span>${esc(style.label)}</span>
-      <span class="wire-range">${rangeTag}</span>
-    </header>
-    <div class="wire-list">${itemsHtml}</div>
-  </section>`;
-}
-
-export function renderEditionHtml(variant: LayoutVariant = 'monocle13'): string {
-  const isMonocle = variant === 'monocle13';
-  const lead = HERO_STORIES[0]!;
-  const row2Heroes = HERO_STORIES.slice(1, 5); // #2-#5
-  const row3Heroes = HERO_STORIES.slice(5, 9); // #6-#9
-  const row4Heroes = HERO_STORIES.slice(9, 13); // #10-#13
-
-  const slugToId = new Map<string, number>();
-  for (const h of HERO_STORIES) slugToId.set(h.slug, h.id);
-  for (const b of WIRE_BRIEFS) slugToId.set(b.slug, b.id);
-
-  const mapPins: MapPinInput[] = [
-    ...HERO_STORIES.map((h) => ({ id: h.id, lat: h.lat, lon: h.lon, region: h.region, isHero: true })),
-    ...WIRE_BRIEFS.map((b) => ({ id: b.id, lat: b.lat, lon: b.lon, region: b.region, isHero: false })),
-  ];
-
-  const mapSvg = renderWorldMapSvg(mapPins, 488, 167, isMonocle);
-  const leadArtSvg = renderHeroSceneSvg(lead.sceneId, 224, 167);
-
-  const blockOrder: RegionKey[] = [
-    'europe',
-    'mena_africa',
-    'americas',
-    'east_asia_oceania',
-    'south_se_asia',
-    'global_sci_econ',
-  ];
-
-  const wireBlocksHtml = blockOrder
-    .map((rk) => renderWireBlock(rk, WIRE_BRIEFS.filter((b) => b.region === rk), isMonocle))
-    .join('\n');
-
-  const legendDots = blockOrder
-    .map((rk) => {
-      const s = REGION_STYLES[rk];
-      return `<span class="leg-item"><i class="leg-dot" style="background:${s.color}"></i>${esc(s.shortLabel)}</span>`;
-    })
     .join('');
 
-  const timelineHtml = TIMELINE_ITEMS.map((item) => {
-    const col = REGION_STYLES[item.region].color;
-    const resolvedId = slugToId.get(item.storySlug) ?? 1;
-    const tagCls = item.isExactUtc ? 'tl-utc tl-utc-exact' : 'tl-utc tl-phase';
-    return `<div class="tl-node">
-      <div class="tl-top">
-        <span class="tl-pin" style="background:${col}">${resolvedId}</span>
-        <span class="${tagCls}">${esc(item.tag)}</span>
+  return `
+    <div class="wire-col">
+      <div class="wire-col-head" style="border-bottom-color:${rs.color};">
+        <span class="wire-col-dot" style="background:${rs.color};"></span>
+        <span class="wire-col-title">${esc(rs.label)}</span>
       </div>
-      <div class="tl-txt">${esc(item.text)}</div>
+      <div class="wire-list">${rows}</div>
     </div>`;
-  }).join('\n');
+}
 
-  const totalStories = HERO_STORIES.length + WIRE_BRIEFS.length;
-  const storyCountLabel = `${totalStories} SOURCED STORIES · ${HERO_STORIES.length} DRAWN SCENES · ALL 6 CONTINENTS`;
+function renderWireBriefing(): string {
+  const cols: RegionKey[] = ['europe', 'mena_africa', 'americas', 'asia_pac'];
+  const markup = cols
+    .map((rk) =>
+      renderWireColumn(
+        rk,
+        WIRE_BRIEFS.filter((b) => b.region === rk)
+      )
+    )
+    .join('');
+  return `<section class="wire-grid">${markup}</section>`;
+}
+
+export function renderEditionHtml(
+  variant: LayoutVariant = 'broadsheet29',
+  artAssets: ArtAssetMap = {}
+): string {
+  const isDarkChrome = variant === 'edition29';
+  const lead = HERO_STORIES[0]!;
+  const row2 = HERO_STORIES.slice(1, 5);
+  const row3 = HERO_STORIES.slice(5, 9);
+  const row4 = HERO_STORIES.slice(9, 13);
+
+  const heroPins = HERO_STORIES.map((s) => ({
+    id: s.id,
+    lat: s.lat,
+    lon: s.lon,
+    region: s.region,
+  }));
+
+  const worldMap = renderWorldMapSvg(heroPins, 334, 180, isDarkChrome);
+
+  const mastheadCss = isDarkChrome
+    ? `
+    .masthead {
+      background: linear-gradient(180deg, #16263A 0%, #101D2D 100%);
+      color: #FAF7F0;
+      border-top: 3px solid #B91C1C;
+      border-bottom: 2px solid #0B1420;
+      padding: 4px 12px 4px;
+      border-radius: 2px;
+    }
+    .mh-eyebrow { color: #E2E8F0; }
+    .mh-window { color: #FDE68A; }
+    .mh-date { color: #FFFFFF; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+    .mh-diamond { color: #E04F3E; }
+    .mh-scope { color: #F5EFE2; font-weight: 800; border-top-color: rgba(255,255,255,0.22); }
+    .mh-scope strong { color: #FDE68A; }
+    .map-frame { background: #0E2034; border-color: #2A4365; }
+    `
+    : `
+    .masthead {
+      background: #F6F1E6;
+      color: #142030;
+      border-top: 3.5px solid #142030;
+      border-bottom: 2px solid #142030;
+      padding: 3px 4px 3px;
+      position: relative;
+    }
+    .masthead::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; top: 2px;
+      height: 1px;
+      background: #A62323;
+    }
+    .mh-eyebrow { color: #475569; }
+    .mh-window { color: #A62323; }
+    .mh-date { color: #111827; }
+    .mh-diamond { color: #A62323; }
+    .mh-scope { color: #334155; border-top-color: #CFC6B2; }
+    .mh-scope strong { color: #111827; }
+    .map-frame { background: #DDE8F0; border-color: #C4BAA4; }
+    `;
+
+  const css = `
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1024px;
+      height: 1024px;
+      overflow: hidden;
+      background: #F6F1E6;
+      color: #142030;
+      font-family: 'Noto Sans', 'Liberation Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+    }
+    .page {
+      width: 1024px;
+      height: 1024px;
+      padding: 8px 10px 5px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(255,255,255,0.45) 0%, rgba(246,241,230,0) 55%),
+        #F6F1E6;
+    }
+
+    /* MASTHEAD (63px) */
+    .masthead {
+      height: 63px;
+      flex: 0 0 63px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .mh-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.1px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      line-height: 1.05;
+      padding-top: 2px;
+    }
+    .mh-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 12px;
+      line-height: 1;
+    }
+    .mh-date {
+      font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', Georgia, serif;
+      font-size: 29.5px;
+      font-weight: 900;
+      letter-spacing: 0.85px;
+      line-height: 0.96;
+    }
+    .mh-diamond {
+      font-size: 12px;
+      transform: translateY(-4px);
+    }
+    .mh-scope {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      font-size: 8.0px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+      padding-top: 2px;
+      padding-bottom: 1px;
+      border-top: 1px solid #CFC6B2;
+    }
+    ${mastheadCss}
+
+    /* BAND 1: LEAD #1 + 13-PIN WORLD MAP (182px) */
+    .hero-band {
+      height: 182px;
+      flex: 0 0 182px;
+      display: grid;
+      grid-template-columns: 662px 334px;
+      gap: 8px;
+    }
+    .lead-card {
+      height: 182px;
+      background: #FFFCF6;
+      border: 1px solid #C8BFA8;
+      border-top: 3px solid var(--accent);
+      display: grid;
+      grid-template-columns: 296px 1fr;
+      overflow: hidden;
+    }
+    .lead-art {
+      position: relative;
+      width: 296px;
+      height: 178px;
+      overflow: hidden;
+      border-right: 1px solid #D8D0BE;
+      background: #E8E1D3;
+    }
+    .lead-copy {
+      padding: 8px 11px 7px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .lead-kicker {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 8.4px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      line-height: 1.1;
+    }
+    .kicker-dot { color: #94A3B8; }
+    .kicker-beat { color: #475569; }
+    .kicker-src {
+      margin-left: auto;
+      font-size: 7.5px;
+      font-weight: 600;
+      color: #64748B;
+      letter-spacing: 0.1px;
+    }
+    .lead-hl {
+      font-family: 'Noto Serif', 'Liberation Serif', Georgia, serif;
+      font-size: 18.4px;
+      font-weight: 800;
+      line-height: 1.13;
+      color: #111827;
+      letter-spacing: -0.15px;
+    }
+    .lead-stat {
+      background: #FAF0EE;
+      border-left: 3px solid #A62323;
+      padding: 3.5px 7px;
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 10.2px;
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      line-height: 1.1;
+    }
+    .lead-deck {
+      font-size: 10.3px;
+      line-height: 1.32;
+      color: #273444;
+    }
+    .map-frame {
+      width: 334px;
+      height: 182px;
+      border: 1px solid #C4BAA4;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .map-frame svg {
+      display: block;
+      width: 334px;
+      height: 180px;
+    }
+
+    /* STORY ROWS 2, 3, 4 (3 x 160px) */
+    .story-row {
+      height: 160px;
+      flex: 0 0 160px;
+      display: grid;
+      grid-template-columns: repeat(4, 245px);
+      gap: 8px;
+    }
+    .story-card {
+      width: 245px;
+      height: 160px;
+      background: #FFFCF6;
+      border: 1px solid #CBC2AC;
+      border-top: 2.5px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-art {
+      position: relative;
+      width: 243px;
+      height: 84px;
+      flex: 0 0 84px;
+      overflow: hidden;
+      border-bottom: 1px solid #DED6C4;
+      background: #EAE4D7;
+    }
+    .art-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .art-svg {
+      width: 100%;
+      height: 100%;
+    }
+    .art-svg svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .art-missing {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748B;
+    }
+    /* Minimal unobstructed corner index numeral ONLY */
+    .scene-num {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 3px;
+      border-radius: 2px;
+      color: #FFFFFF;
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 15px;
+      text-align: center;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+    .card-body {
+      flex: 1 1 auto;
+      padding: 4px 6.5px 3.5px 6.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+      line-height: 1.05;
+    }
+    .kicker-place {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.1px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .card-hl {
+      font-family: 'Noto Serif', 'Liberation Serif', Georgia, serif;
+      font-size: 11.1px;
+      font-weight: 800;
+      line-height: 1.14;
+      color: #111827;
+      letter-spacing: -0.1px;
+    }
+    .card-deck {
+      font-size: 8.95px;
+      line-height: 1.21;
+      color: #334155;
+    }
+
+    /* MARKETS CLOSE STRIP (26px) */
+    .markets-strip {
+      height: 26px;
+      flex: 0 0 26px;
+      background: #EFE9DB;
+      border: 1px solid #C6BCA8;
+      border-left: 3.5px solid #142030;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .mkt-head {
+      flex: 0 0 92px;
+      height: 100%;
+      padding: 0 7px;
+      background: #E5DEC9;
+      border-right: 1px solid #C6BCA8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.05;
+    }
+    .mkt-title {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.2px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #142030;
+    }
+    .mkt-date {
+      font-size: 7.2px;
+      font-weight: 800;
+      color: #A62323;
+      letter-spacing: 0.4px;
+    }
+    .mkt-cells {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 100%;
+    }
+    .mkt-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 4px;
+      border-right: 1px solid #D5CCB8;
+      white-space: nowrap;
+    }
+    .mkt-cell:last-child { border-right: none; }
+    .mkt-lbl {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.2px;
+      font-weight: 800;
+      color: #475569;
+    }
+    .mkt-val {
+      font-size: 9.2px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .mkt-delta {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.3px;
+      font-weight: 800;
+    }
+    .dir-up { color: #157347; }
+    .dir-down { color: #B91C1C; }
+    .dir-warn { color: #B45309; }
+    .dir-flat { color: #475569; }
+    .mkt-spark { display: inline-flex; align-items: center; }
+    .mkt-spark svg { display: block; }
+
+    /* BAND 5: 4x4 WORLD WIRE BRIEFING (211px) */
+    .wire-grid {
+      height: 211px;
+      flex: 0 0 211px;
+      display: grid;
+      grid-template-columns: repeat(4, 245px);
+      gap: 8px;
+    }
+    .wire-col {
+      background: #FFFCF6;
+      border: 1px solid #CBC2AC;
+      padding: 4px 7px 3px 7px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .wire-col-head {
+      height: 16px;
+      flex: 0 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-bottom: 1.8px solid #142030;
+      margin-bottom: 2px;
+    }
+    .wire-col-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 6px;
+    }
+    .wire-col-title {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.7px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      color: #142030;
+    }
+    .wire-list {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+    }
+    .wire-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2px 0;
+      border-bottom: 1px dotted #D4CCB8;
+      overflow: hidden;
+    }
+    .wire-item:last-child { border-bottom: none; }
+    .wire-top {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      line-height: 1.05;
+    }
+    .wire-num {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.2px;
+      font-weight: 800;
+    }
+    .wire-place {
+      font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
+      font-size: 8.3px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+    }
+    .wire-src {
+      margin-left: auto;
+      font-size: 7.2px;
+      font-weight: 600;
+      color: #64748B;
+    }
+    .wire-lead {
+      font-family: 'Noto Serif', 'Liberation Serif', Georgia, serif;
+      font-size: 9.45px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #0B1320;
+      margin-top: 1px;
+    }
+    .wire-detail {
+      font-size: 8.3px;
+      line-height: 1.15;
+      color: #334155;
+      margin-top: 1px;
+    }
+
+    /* COLOPHON FOOTER (13px) */
+    .colophon {
+      height: 13px;
+      flex: 0 0 13px;
+      margin-top: -2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #C6BCA8;
+      padding-top: 2px;
+      font-size: 7.3px;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      color: #475569;
+    }
+    .colophon strong { color: #142030; }
+  `;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<title>The World in One Day — Thursday, 3 December 2026</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 1024px;
-    height: 1024px;
-    overflow: hidden;
-    background: ${isMonocle ? '#F6F4EF' : '#F4EFE4'};
-    color: #0F172A;
-    font-family: 'Noto Sans', 'Liberation Sans', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: geometricPrecision;
-  }
-
-  .page {
-    width: 1024px;
-    height: 1024px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* ZONE A: MASTHEAD (70px) */
-  .masthead {
-    height: 70px;
-    background: ${isMonocle ? '#111827' : '#0D1B2E'};
-    color: #FFFFFF;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
-  .mast-main {
-    height: 52px;
-    padding: 3px 12px 2px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 3px solid ${isMonocle ? '#DC2626' : '#C8232C'};
-  }
-  .mast-eyebrow {
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 2.2px;
-    color: #F59E0B;
-    line-height: 1.05;
-  }
-  .mast-date {
-    font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 29.5px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    line-height: 1.04;
-    color: #FFFFFF;
-  }
-  .mast-right { text-align: right; }
-  .mast-scope {
-    font-size: 10.8px;
-    font-weight: 800;
-    color: #FDE68A;
-    letter-spacing: 0.25px;
-  }
-  .mast-window {
-    font-size: 9.3px;
-    font-weight: 600;
-    color: #CBD5E1;
-    margin-top: 2px;
-    letter-spacing: 0.25px;
-  }
-  .mast-sub {
-    height: 18px;
-    background: ${isMonocle ? '#1F2937' : '#15253E'};
-    padding: 0 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 8.5px;
-  }
-  .leg-wrap { display: flex; align-items: center; gap: 10px; }
-  .leg-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 700;
-    color: #F1F5F9;
-    letter-spacing: 0.2px;
-  }
-  .leg-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.8);
-  }
-  .mast-wires { color: #94A3B8; font-weight: 600; letter-spacing: 0.2px; }
-
-  /* MAIN BODY: EXACT 892px = 5pt + 174 + 5 + 134 + 5 + 134 + 5 + 126 + 5 + 30 + 5 + 260 + 4pb */
-  .content {
-    height: 892px;
-    padding: 5px 10px 4px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    flex-shrink: 0;
-  }
-
-  /* ROW 1: LEAD HERO #1 + GLOBAL DISPATCH MAP (170px) */
-  .top-band {
-    height: 170px;
-    display: grid;
-    grid-template-columns: 508px 488px;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-  .lead-card {
-    background: #FFFFFF;
-    border: 1px solid #C6BCA8;
-    border-top: 3px solid #B91C1C;
-    display: flex;
-    overflow: hidden;
-    height: 170px;
-  }
-  .lead-art {
-    position: relative;
-    width: 224px;
-    height: 167px;
-    flex-shrink: 0;
-    overflow: hidden;
-    background: #6E8BA8;
-  }
-  .lead-art svg { display: block; width: 100%; height: 100%; }
-  .lead-copy {
-    flex: 1;
-    padding: 6px 10px 5px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .lead-kicker {
-    font-size: 8.8px;
-    font-weight: 800;
-    color: #B91C1C;
-    letter-spacing: 0.6px;
-    margin-bottom: 2px;
-  }
-  .lead-hl {
-    font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 1.11;
-    color: #09111F;
-    margin-bottom: 4.5px;
-  }
-  .lead-stat {
-    background: #FEF2F2;
-    border-left: 3px solid #B91C1C;
-    color: #991B1B;
-    font-size: 9.8px;
-    font-weight: 800;
-    padding: 2.5px 6px;
-    letter-spacing: 0.15px;
-    margin-bottom: 4.5px;
-  }
-  .lead-deck {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 11.4px;
-    line-height: 1.22;
-    color: #1F2937;
-    flex: 1;
-    overflow: hidden;
-  }
-  .lead-src {
-    font-size: 8.8px;
-    font-weight: 700;
-    color: #64748B;
-    margin-top: 2px;
-  }
-  .map-card {
-    height: 170px;
-    background: ${isMonocle ? '#10243C' : '#C5DCF0'};
-    border: 1px solid ${isMonocle ? '#1E3A5F' : '#C6BCA8'};
-    border-top: 3px solid ${isMonocle ? '#DC2626' : '#0D1B2E'};
-    overflow: hidden;
-  }
-  .map-card svg { display: block; width: 100%; height: 100%; }
-
-  /* ROWS 2, 3 (134px) & ROW 4 (130px): 12 ILLUSTRATED EDITORIAL CARDS */
-  .hero-row {
-    height: 134px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    flex-shrink: 0;
-  }
-  .hero-row-r4 {
-    height: 130px;
-  }
-  .hero-card {
-    height: 134px;
-    background: #FFFFFF;
-    border: 1px solid #C6BCA8;
-    border-top: 2.5px solid #1D4ED8;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .hero-card-r4 {
-    height: 130px;
-  }
-  .hero-art {
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    flex-shrink: 0;
-    background: #0F172A;
-  }
-  .hero-art svg { display: block; width: 100%; height: 100%; }
-  .pin-badge {
-    position: absolute;
-    top: 4px;
-    left: 4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    border-radius: 99px;
-    color: #FFFFFF;
-    font-size: 10px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1.5px solid #FFFFFF;
-    box-shadow: 0 0 0 1.4px #F59E0B, 0 1px 3px rgba(0,0,0,0.45);
-  }
-  .pin-lead { min-width: 22px; height: 22px; font-size: 12.2px; top: 6px; left: 6px; }
-  .place-pill {
-    position: absolute;
-    bottom: 3px;
-    left: 4px;
-    background: rgba(11, 21, 38, 0.88);
-    color: #F8FAFC;
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    padding: 1.5px 5px;
-    border-radius: 2px;
-  }
-  .hero-body {
-    flex: 1;
-    padding: 4px 7px 3px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .hero-hl {
-    font-family: 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 11.8px;
-    font-weight: 800;
-    line-height: 1.13;
-    color: #09111F;
-    margin-bottom: 2px;
-  }
-  .hero-deck {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.3px;
-    line-height: 1.16;
-    color: #1F2937;
-    flex: 1;
-    overflow: hidden;
-  }
-  .hero-src {
-    font-size: 8.2px;
-    font-weight: 700;
-    color: #64748B;
-    margin-top: 1px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  /* ROW 5: FULL-WIDTH 6-TICKER MARKETS TAPE (30px) */
-  .markets-tape {
-    height: 30px;
-    background: ${isMonocle ? '#111827' : '#0D1B2E'};
-    border: 1px solid #1E3A5F;
-    border-left: 3.5px solid #F59E0B;
-    display: flex;
-    align-items: stretch;
-    flex-shrink: 0;
-    overflow: hidden;
-  }
-  .tape-head {
-    width: 96px;
-    background: #172B47;
-    padding: 2px 7px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border-right: 1px solid rgba(148,163,184,0.28);
-    flex-shrink: 0;
-  }
-  .tape-title { font-size: 9.2px; font-weight: 800; color: #FDE68A; line-height: 1.1; letter-spacing: 0.2px; }
-  .tape-sub { font-size: 7.4px; font-weight: 700; color: #94A3B8; line-height: 1.1; }
-  .tape-grid {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    align-items: center;
-  }
-  .tape-cell {
-    height: 28px;
-    padding: 1.5px 7px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border-right: 1px solid rgba(148,163,184,0.2);
-    overflow: hidden;
-  }
-  .tape-cell:last-child { border-right: none; }
-  .tape-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    line-height: 1.05;
-  }
-  .tape-lbl { font-size: 9.6px; font-weight: 800; color: #CBD5E1; }
-  .tape-val { font-size: 10.8px; font-weight: 800; color: #FFFFFF; }
-  .tape-bot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 1px;
-  }
-  .tape-spark { display: inline-flex; align-items: center; }
-  .tape-delta { font-size: 8.6px; font-weight: 800; padding: 0.5px 3.5px; border-radius: 2px; line-height: 1; }
-  .delta-up { background: rgba(16,185,129,0.26); color: #6EE7B7; }
-  .delta-down { background: rgba(239,68,68,0.28); color: #FCA5A5; }
-  .delta-warn { background: rgba(245,158,11,0.28); color: #FCD34D; }
-  .delta-flat { background: rgba(148,163,184,0.24); color: #CBD5E1; }
-
-  /* ROW 6: SLEEK 6x3 REGIONAL WIRE DIGEST (260px = 127 + 6 + 127) — 13px BOLD HEADLINES! */
-  .wire-grid {
-    height: 260px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 127px);
-    gap: 6px 8px;
-    flex-shrink: 0;
-  }
-  .wire-block {
-    height: 127px;
-    background: #FFFFFF;
-    border: 1px solid #C6BCA8;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .wire-head {
-    height: 19px;
-    padding: 0 8px;
-    color: #FFFFFF;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 9.8px;
-    font-weight: 800;
-    letter-spacing: 0.45px;
-    flex-shrink: 0;
-  }
-  .wire-range { font-size: 8.6px; opacity: 0.94; font-weight: 700; }
-  .wire-list { flex: 1; display: flex; flex-direction: column; }
-  .brief-item {
-    flex: 1;
-    padding: 2px 7px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    border-bottom: 1px solid #E5DEC9;
-    overflow: hidden;
-  }
-  .brief-item:last-child { border-bottom: none; }
-  .brief-pin {
-    width: 18px;
-    height: 18px;
-    border-radius: 3px;
-    color: #FFFFFF;
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.2px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .brief-lines {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1px;
-    overflow: hidden;
-  }
-  .brief-head-line {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 13px;
-    line-height: 1.1;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .brief-place {
-    font-weight: 800;
-    text-transform: uppercase;
-    font-size: 10.4px;
-    letter-spacing: 0.15px;
-    margin-right: 4px;
-  }
-  .brief-lead { color: #09111F; font-weight: 800; font-size: 13px; }
-  .brief-sub-line {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.6px;
-    line-height: 1.12;
-    color: #273449;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .brief-detail { color: #273449; }
-  .brief-src { color: #64748B; font-size: 9.4px; font-weight: 700; margin-left: 3px; }
-
-  /* ZONE E: VERIFIED DAY ARC + FOOTER (62px) */
-  .timeline-zone { height: 62px; display: flex; flex-direction: column; flex-shrink: 0; }
-  .tl-bar {
-    height: 48px;
-    background: ${isMonocle ? '#111827' : '#0D1B2E'};
-    border-top: 2.5px solid #C8232C;
-    padding: 3px 10px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .tl-label {
-    width: 58px;
-    flex-shrink: 0;
-    border-right: 1px solid rgba(148,163,184,0.35);
-    padding-right: 6px;
-  }
-  .tl-label-top { font-size: 9.6px; font-weight: 800; color: #F59E0B; letter-spacing: 0.35px; line-height: 1.1; }
-  .tl-label-sub { font-size: 8.4px; font-weight: 700; color: #CBD5E1; line-height: 1.15; }
-  .tl-track { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
-  .tl-node { display: flex; flex-direction: column; overflow: hidden; }
-  .tl-top { display: flex; align-items: center; gap: 4px; margin-bottom: 1.5px; }
-  .tl-pin {
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    color: #FFFFFF;
-    font-size: 8.6px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.8);
-  }
-  .tl-utc {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.2px;
-    white-space: nowrap;
-  }
-  .tl-utc-exact { color: #FDE047; }
-  .tl-phase { color: #93C5FD; }
-  .tl-txt {
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.8px;
-    font-weight: 700;
-    line-height: 1.12;
-    color: #F8FAFC;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .footer-bar {
-    height: 14px;
-    background: #07101D;
-    padding: 0 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 7.6px;
-    color: #94A3B8;
-    font-weight: 600;
-    letter-spacing: 0.25px;
-  }
-</style>
+<meta charset="utf-8"/>
+<title>${esc(EDITION_META.dateHeadline)} — Illustrated World Front Page</title>
+<style>${css}</style>
 </head>
 <body>
 <div class="page">
   <header class="masthead">
-    <div class="mast-main">
-      <div>
-        <div class="mast-eyebrow">${esc(EDITION_META.eyebrow)}</div>
-        <h1 class="mast-date">${esc(EDITION_META.dateHeadline)}</h1>
-      </div>
-      <div class="mast-right">
-        <div class="mast-scope">${storyCountLabel}</div>
-        <div class="mast-window">${esc(EDITION_META.windowLine)}</div>
-      </div>
+    <div class="mh-top">
+      <span class="mh-eyebrow">${esc(EDITION_META.eyebrow)}</span>
+      <span class="mh-window">${esc(EDITION_META.windowLine)}</span>
     </div>
-    <div class="mast-sub">
-      <div class="leg-wrap">${legendDots}</div>
-      <div class="mast-wires">${esc(EDITION_META.wiresLine)}</div>
+    <div class="mh-main">
+      <span class="mh-diamond">◆</span>
+      <h1 class="mh-date">${esc(EDITION_META.dateHeadline)}</h1>
+      <span class="mh-diamond">◆</span>
+    </div>
+    <div class="mh-scope">
+      <span><strong>29 SOURCED STORIES</strong></span>
+      <span>·</span>
+      <span><strong>13 DRAWN SCENES</strong></span>
+      <span>·</span>
+      <span>ALL 6 CONTINENTS</span>
+      <span>·</span>
+      <span>CONFLICT · DIPLOMACY · CLIMATE · ECONOMY · TECH · SPACE · LAW</span>
     </div>
   </header>
 
-  <main class="content">
-    <section class="top-band">
-      <article class="lead-card">
-        <div class="lead-art">
-          ${leadArtSvg}
-          <span class="pin-badge pin-lead" style="background:${REGION_STYLES[lead.region].color}">1</span>
-          <span class="place-pill">${esc(lead.place)}</span>
-        </div>
-        <div class="lead-copy">
-          <div class="lead-kicker">LEAD STORY · EASTERN EUROPE</div>
-          <h2 class="lead-hl">${esc(lead.headline)}</h2>
-          <div class="lead-stat">${esc(lead.statBadge ?? '')}</div>
-          <p class="lead-deck">${esc(lead.deck)}</p>
-          <div class="lead-src">Source: ${esc(lead.source)}</div>
-        </div>
-      </article>
-      <div class="map-card">${mapSvg}</div>
-    </section>
+  <section class="hero-band">
+    ${renderLeadStory(lead, artAssets)}
+    <div class="map-frame">${worldMap}</div>
+  </section>
 
-    <section class="hero-row">
-      ${row2Heroes.map((h) => renderHeroCard(h, 60, false)).join('\n')}
-    </section>
+  <section class="story-row">${row2.map((s) => renderHeroCard(s, artAssets)).join('')}</section>
+  <section class="story-row">${row3.map((s) => renderHeroCard(s, artAssets)).join('')}</section>
+  <section class="story-row">${row4.map((s) => renderHeroCard(s, artAssets)).join('')}</section>
 
-    <section class="hero-row">
-      ${row3Heroes.map((h) => renderHeroCard(h, 60, false)).join('\n')}
-    </section>
+  ${renderMarketsStrip()}
+  ${renderWireBriefing()}
 
-    <section class="hero-row hero-row-r4">
-      ${row4Heroes.map((h) => renderHeroCard(h, 54, true)).join('\n')}
-    </section>
-
-    ${renderMarketsTape()}
-
-    <section class="wire-grid">
-      ${wireBlocksHtml}
-    </section>
-  </main>
-
-  <footer class="timeline-zone">
-    <div class="tl-bar">
-      <div class="tl-label">
-        <div class="tl-label-top">3 DEC</div>
-        <div class="tl-label-sub">DAY ARC</div>
-      </div>
-      <div class="tl-track">${timelineHtml}</div>
-    </div>
-    <div class="footer-bar">
-      <span>THE WORLD IN ONE DAY · THURSDAY 3 DECEMBER 2026 · ALL ${totalStories} STORIES VERIFIED FROM PRIMARY SOURCES DATED 3 DEC 2026</span>
-      <span>1024×1024 ILLUSTRATED FRONT PAGE · 13 DRAWN SCENES</span>
-    </div>
+  <footer class="colophon">
+    <span><strong>EDITION DATE:</strong> THURSDAY, 3 DECEMBER 2026 (00:00–23:59 UTC)</span>
+    <span>${esc(EDITION_META.wiresLine)}</span>
   </footer>
 </div>
+<div id="__overflow_audit" data-overflows="[]" style="display:none"></div>
 <script>
-window.addEventListener('load', () => {
-  const selectors = ['.lead-copy', '.lead-deck', '.hero-body', '.hero-deck', '.brief-item', '.brief-head-line', '.brief-sub-line', '.tl-node', '.tl-txt', '.tape-cell'];
-  const overflows = [];
-  for (const sel of selectors) {
-    document.querySelectorAll(sel).forEach((el, idx) => {
-      if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) {
-        overflows.push({
-          selector: sel,
-          index: idx,
-          scrollH: el.scrollHeight,
-          clientH: el.clientHeight,
-          scrollW: el.scrollWidth,
-          clientW: el.clientWidth,
-          sample: (el.textContent || '').trim().slice(0, 70)
-        });
-      }
-    });
+(function() {
+  const checks = document.querySelectorAll(
+    '.masthead, .lead-card, .lead-copy, .lead-hl, .lead-deck, .story-card, .card-body, .card-hl, .card-deck, .markets-strip, .mkt-cell, .wire-col, .wire-item, .wire-lead, .wire-detail, .colophon'
+  );
+  const bad = [];
+  for (const el of checks) {
+    const ovY = el.scrollHeight - el.clientHeight;
+    const ovX = el.scrollWidth - el.clientWidth;
+    if (ovY > 1 || ovX > 1) {
+      bad.push({
+        cls: el.className,
+        text: (el.textContent || '').trim().slice(0, 60),
+        ovX,
+        ovY,
+        w: el.clientWidth,
+        h: el.clientHeight
+      });
+    }
   }
-  const tag = document.createElement('div');
-  tag.id = '__overflow_audit';
-  tag.setAttribute('data-overflows', JSON.stringify(overflows));
-  document.body.appendChild(tag);
-});
+  const page = document.querySelector('.page');
+  if (page && (page.scrollHeight > 1024 || page.scrollWidth > 1024)) {
+    bad.push({ cls: 'page', text: 'root', ovX: page.scrollWidth - 1024, ovY: page.scrollHeight - 1024 });
+  }
+  document.getElementById('__overflow_audit').setAttribute('data-overflows', JSON.stringify(bad));
+})();
 </script>
 </body>
 </html>`;

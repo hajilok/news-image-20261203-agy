@@ -5,7 +5,6 @@ export interface MapPinInput {
   lat: number;
   lon: number;
   region: RegionKey;
-  isHero: boolean;
 }
 
 interface PlacedPin extends MapPinInput {
@@ -110,23 +109,23 @@ function project(
   lat: number,
   width: number,
   height: number,
-  padX = 12,
-  padTop = 10,
-  padBottom = 10
+  padX = 8,
+  padTop = 22,
+  padBottom = 22
 ): [number, number] {
   const usableW = width - padX * 2;
   const usableH = height - padTop - padBottom;
   const x = padX + ((lon + 180) / 360) * usableW;
-  const clampedLat = Math.max(-56, Math.min(78, lat));
-  const y = padTop + ((78 - clampedLat) / (78 - -56)) * usableH;
+  const clampedLat = Math.max(-54, Math.min(76, lat));
+  const y = padTop + ((76 - clampedLat) / (76 - -54)) * usableH;
   return [x, y];
 }
 
 function resolvePinCollisions(pins: PlacedPin[], width: number, height: number): void {
-  const minPadX = 12;
-  const minPadY = 12;
+  const minPadX = 11;
+  const minPadY = 24;
   const maxY = height - 24;
-  for (let iter = 0; iter < 180; iter++) {
+  for (let iter = 0; iter < 140; iter++) {
     for (let i = 0; i < pins.length; i++) {
       for (let j = i + 1; j < pins.length; j++) {
         const a = pins[i]!;
@@ -134,32 +133,26 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 0.01;
-        const haloA = a.isHero ? 2.2 : 0.7;
-        const haloB = b.isHero ? 2.2 : 0.7;
-        const minDist = a.r + b.r + haloA + haloB + 1.8;
+        const minDist = a.r + b.r + 3.2;
         if (dist < minDist) {
-          const push = (minDist - dist) * 0.56;
+          const push = (minDist - dist) * 0.55;
           const nx = dx / dist;
           const ny = dy / dist;
-          const wA = a.isHero ? 0.36 : 0.64;
-          const wB = b.isHero ? 0.36 : 0.64;
-          const norm = wA + wB;
-          a.x -= nx * push * (wA / norm);
-          a.y -= ny * push * (wA / norm);
-          b.x += nx * push * (wB / norm);
-          b.y += ny * push * (wB / norm);
+          a.x -= nx * push;
+          a.y -= ny * push;
+          b.x += nx * push;
+          b.y += ny * push;
         }
       }
     }
     for (const p of pins) {
-      p.x += (p.anchorX - p.x) * 0.022;
-      p.y += (p.anchorY - p.y) * 0.022;
+      p.x += (p.anchorX - p.x) * 0.04;
+      p.y += (p.anchorY - p.y) * 0.04;
       p.x = Math.max(minPadX, Math.min(width - minPadX, p.x));
       p.y = Math.max(minPadY, Math.min(maxY, p.y));
     }
   }
-  // Hard zero-touch separation passes
-  for (let iter = 0; iter < 60; iter++) {
+  for (let iter = 0; iter < 40; iter++) {
     let moved = false;
     for (let i = 0; i < pins.length; i++) {
       for (let j = i + 1; j < pins.length; j++) {
@@ -168,9 +161,7 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 0.01;
-        const haloA = a.isHero ? 2.2 : 0.7;
-        const haloB = b.isHero ? 2.2 : 0.7;
-        const minDist = a.r + b.r + haloA + haloB + 1.8;
+        const minDist = a.r + b.r + 3.2;
         if (dist < minDist) {
           moved = true;
           const push = (minDist - dist) * 0.54;
@@ -193,12 +184,12 @@ export function renderWorldMapSvg(
   height: number,
   darkTheme = false
 ): string {
-  const oceanStart = darkTheme ? '#0E2036' : '#C5DCF0';
-  const oceanEnd = darkTheme ? '#091626' : '#E2EEF8';
-  const gridColor = darkTheme ? 'rgba(148,184,218,0.17)' : 'rgba(30,64,104,0.16)';
-  const landFill = darkTheme ? '#426282' : '#EDE9DC';
-  const landStroke = darkTheme ? '#7BA3C9' : '#8C8675';
-  const eqColor = darkTheme ? 'rgba(248,113,113,0.42)' : 'rgba(185,28,28,0.28)';
+  const oceanStart = darkTheme ? '#172E47' : '#DDE8F0';
+  const oceanEnd = darkTheme ? '#0E2034' : '#ECF2F6';
+  const gridColor = darkTheme ? 'rgba(186,210,232,0.18)' : 'rgba(51,82,110,0.15)';
+  const landFill = darkTheme ? '#6788A6' : '#DED5C3';
+  const landStroke = darkTheme ? '#A3C5E3' : '#9E937D';
+  const eqColor = darkTheme ? 'rgba(235,96,76,0.48)' : 'rgba(166,35,35,0.28)';
 
   const graticules: string[] = [];
   for (const lat of [-30, 0, 30, 60]) {
@@ -206,17 +197,17 @@ export function renderWorldMapSvg(
     const [x2, y2] = project(180, lat, width, height);
     const dash = lat === 0 ? 'stroke-dasharray="4 3"' : 'stroke-dasharray="2 3"';
     const col = lat === 0 ? eqColor : gridColor;
-    graticules.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="0.8" ${dash}/>`);
+    graticules.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="0.75" ${dash}/>`);
   }
   for (const lon of [-120, -60, 0, 60, 120]) {
-    const [x1, y1] = project(lon, 78, width, height);
-    const [x2, y2] = project(lon, -56, width, height);
-    graticules.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${gridColor}" stroke-width="0.7" stroke-dasharray="2 3"/>`);
+    const [x1, y1] = project(lon, 76, width, height);
+    const [x2, y2] = project(lon, -54, width, height);
+    graticules.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${gridColor}" stroke-width="0.65" stroke-dasharray="2 3"/>`);
   }
 
-  const [enX1, enY] = project(-165, 0, width, height);
+  const [enX1, enY] = project(-166, 0, width, height);
   const [enX2] = project(-84, 0, width, height);
-  const elNinoOval = `<ellipse cx="${((enX1 + enX2) / 2).toFixed(1)}" cy="${enY.toFixed(1)}" rx="${((enX2 - enX1) / 2).toFixed(1)}" ry="8.5" fill="url(#elNinoGlow)" opacity="0.8"/>`;
+  const elNinoOval = `<ellipse cx="${((enX1 + enX2) / 2).toFixed(1)}" cy="${enY.toFixed(1)}" rx="${((enX2 - enX1) / 2).toFixed(1)}" ry="7.5" fill="url(#elNinoGlow)" opacity="0.82"/>`;
 
   const landPaths = CONTINENTS.map((poly) => {
     const pts = poly
@@ -225,7 +216,7 @@ export function renderWorldMapSvg(
         return `${px.toFixed(1)},${py.toFixed(1)}`;
       })
       .join(' ');
-    return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="${darkTheme ? '0.85' : '0.75'}" stroke-linejoin="round"/>`;
+    return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.75" stroke-linejoin="round"/>`;
   }).join('\n    ');
 
   const placed: PlacedPin[] = pinsInput.map((p) => {
@@ -236,37 +227,35 @@ export function renderWorldMapSvg(
       anchorY: ay,
       x: ax,
       y: ay,
-      r: p.isHero ? 7.4 : 5.6,
+      r: 7.4,
     };
   });
 
   resolvePinCollisions(placed, width, height);
 
   const leaderLines = placed
-    .filter((p) => Math.hypot(p.x - p.anchorX, p.y - p.anchorY) > p.r + 2.5)
+    .filter((p) => Math.hypot(p.x - p.anchorX, p.y - p.anchorY) > p.r + 2.2)
     .map((p) => {
       const color = REGION_STYLES[p.region].color;
-      return `<line x1="${p.anchorX.toFixed(1)}" y1="${p.anchorY.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${color}" stroke-width="0.85" opacity="0.72"/><circle cx="${p.anchorX.toFixed(1)}" cy="${p.anchorY.toFixed(1)}" r="1.5" fill="${color}"/>`;
+      return `<line x1="${p.anchorX.toFixed(1)}" y1="${p.anchorY.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${color}" stroke-width="0.9" opacity="0.78"/><circle cx="${p.anchorX.toFixed(1)}" cy="${p.anchorY.toFixed(1)}" r="1.6" fill="${color}"/>`;
     })
     .join('\n    ');
 
-  const ordered = [...placed].sort((a, b) => Number(a.isHero) - Number(b.isHero));
-  const pinMarkup = ordered
+  const pinMarkup = placed
     .map((p) => {
       const color = REGION_STYLES[p.region].color;
-      const fontSize = p.isHero ? (p.id >= 10 ? 8.3 : 9.1) : 7.5;
-      const halo = p.isHero
-        ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r + 2.0).toFixed(1)}" fill="none" stroke="#F59E0B" stroke-width="1.5"/>`
-        : '';
+      const fontSize = p.id >= 10 ? 8.3 : 9.1;
       return `<g>
-      ${halo}
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${color}" stroke="#FFFFFF" stroke-width="${p.isHero ? '1.3' : '0.9'}"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y + (p.isHero ? 3.0 : 2.5)).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-weight="800" font-size="${fontSize}" fill="#FFFFFF">${p.id}</text>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r + 1.4).toFixed(1)}" fill="none" stroke="${darkTheme ? '#F5D061' : '#FFFFFF'}" stroke-width="1.35"/>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${color}" stroke="#FFFFFF" stroke-width="1.15"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + 3.0).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-weight="800" font-size="${fontSize}" fill="#FFFFFF">${p.id}</text>
     </g>`;
     })
     .join('\n    ');
 
-  const heroCount = pinsInput.filter((p) => p.isHero).length;
+  const headFill = darkTheme ? 'rgba(12,24,40,0.92)' : 'rgba(247,243,234,0.94)';
+  const headText = darkTheme ? '#F8FAFC' : '#142030';
+  const headRule = darkTheme ? '#334E68' : '#C6BCA8';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
   <defs>
@@ -275,34 +264,31 @@ export function renderWorldMapSvg(
       <stop offset="100%" stop-color="${oceanEnd}"/>
     </linearGradient>
     <radialGradient id="elNinoGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#DC2626" stop-opacity="0.88"/>
-      <stop offset="65%" stop-color="#F97316" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#C83E2B" stop-opacity="0.88"/>
+      <stop offset="65%" stop-color="#D97706" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="${width}" height="${height}" fill="url(#oceanGrad)"/>
   ${graticules.join('\n  ')}
   ${elNinoOval}
-  <g>
-    ${landPaths}
-  </g>
-  <g>
-    ${leaderLines}
-  </g>
-  <g>
-    ${pinMarkup}
-  </g>
-  <g transform="translate(8, ${height - 20})">
-    <rect width="218" height="15" rx="2.5" fill="rgba(12,25,44,0.92)"/>
-    <circle cx="11" cy="7.5" r="5.1" fill="none" stroke="#F59E0B" stroke-width="1.3"/>
-    <circle cx="11" cy="7.5" r="3.7" fill="#B91C1C" stroke="#FFFFFF" stroke-width="0.9"/>
-    <text x="20" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.1" font-weight="800" fill="#FFFFFF">1–${heroCount} DRAWN SCENES</text>
-    <circle cx="117" cy="7.5" r="3.1" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="0.8"/>
-    <text x="124" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.1" font-weight="700" fill="#E2E8F0">${heroCount + 1}–${pinsInput.length} WIRE BRIEFS</text>
-  </g>
-  <g transform="translate(${width - 134}, 6)">
-    <rect width="128" height="15" rx="2.5" fill="rgba(12,25,44,0.92)"/>
-    <text x="64" y="10.5" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="8.3" font-weight="800" letter-spacing="0.4" fill="#F8FAFC">GLOBAL DISPATCH MAP</text>
+  <g>${landPaths}</g>
+  <g>${leaderLines}</g>
+  <g>${pinMarkup}</g>
+  <!-- Archival top header strip -->
+  <rect x="0" y="0" width="${width}" height="17" fill="${headFill}"/>
+  <line x1="0" y1="17" x2="${width}" y2="17" stroke="${headRule}" stroke-width="0.9"/>
+  <text x="8" y="11.5" font-family="Noto Sans, sans-serif" font-size="8.4" font-weight="800" letter-spacing="0.45" fill="${headText}">GLOBAL DISPATCHES · SCENES 1–${pinsInput.length}</text>
+  <text x="${width - 8}" y="11.5" text-anchor="end" font-family="Noto Sans, sans-serif" font-size="7.8" font-weight="700" fill="${darkTheme ? '#FDE68A' : '#A62323'}">3 DEC 2026</text>
+  <!-- Bottom compact 5-category region/global key -->
+  <rect x="0" y="${height - 16}" width="${width}" height="16" fill="${headFill}"/>
+  <line x1="0" y1="${height - 16}" x2="${width}" y2="${height - 16}" stroke="${headRule}" stroke-width="0.8"/>
+  <g transform="translate(7, ${height - 5})">
+    <circle cx="3" cy="-2.8" r="2.8" fill="#A62323"/><text x="8" y="0" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-size="7.4" font-weight="800" fill="${headText}">EUROPE</text>
+    <circle cx="52" cy="-2.8" r="2.8" fill="#A85118"/><text x="57" y="0" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-size="7.4" font-weight="800" fill="${headText}">MENA / AFR</text>
+    <circle cx="116" cy="-2.8" r="2.8" fill="#19634A"/><text x="121" y="0" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-size="7.4" font-weight="800" fill="${headText}">AMERICAS</text>
+    <circle cx="176" cy="-2.8" r="2.8" fill="#1F4B85"/><text x="181" y="0" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-size="7.4" font-weight="800" fill="${headText}">ASIA-PAC</text>
+    <circle cx="233" cy="-2.8" r="2.8" fill="#6D3B9E"/><text x="238" y="0" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-size="7.4" font-weight="800" fill="${headText}">GLOBAL / SCI</text>
   </g>
 </svg>`;
 }

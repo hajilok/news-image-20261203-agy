@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261203/hajilok/news-image-20261203-agy/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?ref=41fw6r6c)
 [![reward](https://make.fun/badge/news-image-20261203/hajilok/news-image-20261203-agy/reward.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?ref=41fw6r6c)
 
-An illustrated one-day world news front page (`1024×1024` PNG) summarizing **Thursday, 3 December 2026** across 12 global regions and 8 news beats, built from primary wire-service reporting with bespoke vector editorial illustrations, a collision-free global locator map, a verified 3 December markets/macro panel, and a chronological UTC day timeline.
+An illustrated one-day world news front page (`1024×1024`, stored as `entry.png`) summarizing **Thursday, 3 December 2026** across 29 sourced stories, 13 bespoke editorial scenes & graphics, and all 6 continents, paired with a collision-free 13-pin global locator map, a verified 3 December markets close strip, and a 4-column regional world wire briefing.
 
 ## Runtime Entrypoint
 
@@ -16,7 +16,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## Architecture
 
-- `src/stories.ts`: Verified, date-audited Thursday 3 December 2026 news dataset, markets close figures, and 24-hour UTC timeline.
-- `src/worldmap.ts`: Clean vector continent geometry and collision-resolved global pin layout.
-- `src/illustrations.ts`: Hand-crafted layered SVG editorial scenes and quantitative sparkline charts.
-- `src/layout.ts` & `scripts/render.mjs`: Deterministic HTML/SVG composition rendered via headless Chromium and optimized into `entry.png`.
+- `src/stories.ts`: Verified, date-audited Thursday 3 December 2026 dataset (13 hero stories, 16 regional wire briefs, 6 verified market closes).
+- `src/worldmap.ts`: Clean vector continent geometry and collision-resolved 13-pin global dispatch map with 5 category swatches.
+- `src/illustrations.ts`: Editorial vector data graphics (WMO El Niño Pacific SST/anomaly chart, Ethiopia charter architecture, India 850-seat Lok Sabha hemicycle, Indonesian Papua relief map) and markets close sparklines.
+- `src/layout.ts` & `scripts/render.mjs`: Deterministic broadsheet HTML/SVG composition combining 9 bespoke gouache-ink editorial paintings and 4 vector graphics, 2× supersampled via headless Chromium and encoded into `entry.png`.
