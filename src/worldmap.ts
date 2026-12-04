@@ -125,8 +125,8 @@ function project(
 function resolvePinCollisions(pins: PlacedPin[], width: number, height: number): void {
   const minPadX = 12;
   const minPadY = 12;
-  // Stage 1: iterative spring + repulsion to keep pins faithful to geographic regions
-  for (let iter = 0; iter < 160; iter++) {
+  const maxY = height - 24;
+  for (let iter = 0; iter < 180; iter++) {
     for (let i = 0; i < pins.length; i++) {
       for (let j = i + 1; j < pins.length; j++) {
         const a = pins[i]!;
@@ -134,15 +134,15 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 0.01;
-        const haloA = a.isHero ? 2.4 : 0.8;
-        const haloB = b.isHero ? 2.4 : 0.8;
+        const haloA = a.isHero ? 2.2 : 0.7;
+        const haloB = b.isHero ? 2.2 : 0.7;
         const minDist = a.r + b.r + haloA + haloB + 1.8;
         if (dist < minDist) {
           const push = (minDist - dist) * 0.56;
           const nx = dx / dist;
           const ny = dy / dist;
-          const wA = a.isHero ? 0.32 : 0.68;
-          const wB = b.isHero ? 0.32 : 0.68;
+          const wA = a.isHero ? 0.36 : 0.64;
+          const wB = b.isHero ? 0.36 : 0.64;
           const norm = wA + wB;
           a.x -= nx * push * (wA / norm);
           a.y -= ny * push * (wA / norm);
@@ -152,14 +152,14 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
       }
     }
     for (const p of pins) {
-      p.x += (p.anchorX - p.x) * 0.025;
-      p.y += (p.anchorY - p.y) * 0.025;
+      p.x += (p.anchorX - p.x) * 0.022;
+      p.y += (p.anchorY - p.y) * 0.022;
       p.x = Math.max(minPadX, Math.min(width - minPadX, p.x));
-      p.y = Math.max(minPadY, Math.min(height - 25, p.y));
+      p.y = Math.max(minPadY, Math.min(maxY, p.y));
     }
   }
-  // Stage 2: pure hard separation passes (no spring pull-back) guaranteeing ZERO touching circles
-  for (let iter = 0; iter < 40; iter++) {
+  // Hard zero-touch separation passes
+  for (let iter = 0; iter < 60; iter++) {
     let moved = false;
     for (let i = 0; i < pins.length; i++) {
       for (let j = i + 1; j < pins.length; j++) {
@@ -168,18 +168,18 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.hypot(dx, dy) || 0.01;
-        const haloA = a.isHero ? 2.4 : 0.8;
-        const haloB = b.isHero ? 2.4 : 0.8;
+        const haloA = a.isHero ? 2.2 : 0.7;
+        const haloB = b.isHero ? 2.2 : 0.7;
         const minDist = a.r + b.r + haloA + haloB + 1.8;
         if (dist < minDist) {
           moved = true;
-          const push = (minDist - dist) * 0.52;
+          const push = (minDist - dist) * 0.54;
           const nx = dx / dist;
           const ny = dy / dist;
           a.x = Math.max(minPadX, Math.min(width - minPadX, a.x - nx * push));
-          a.y = Math.max(minPadY, Math.min(height - 25, a.y - ny * push));
+          a.y = Math.max(minPadY, Math.min(maxY, a.y - ny * push));
           b.x = Math.max(minPadX, Math.min(width - minPadX, b.x + nx * push));
-          b.y = Math.max(minPadY, Math.min(height - 25, b.y + ny * push));
+          b.y = Math.max(minPadY, Math.min(maxY, b.y + ny * push));
         }
       }
     }
@@ -190,14 +190,15 @@ function resolvePinCollisions(pins: PlacedPin[], width: number, height: number):
 export function renderWorldMapSvg(
   pinsInput: MapPinInput[],
   width: number,
-  height: number
+  height: number,
+  darkTheme = false
 ): string {
-  const oceanStart = '#C7DDF0';
-  const oceanEnd = '#E2EEF8';
-  const gridColor = 'rgba(30,64,104,0.16)';
-  const landFill = '#EDE9DC';
-  const landStroke = '#8F8978';
-  const eqColor = 'rgba(185,28,28,0.28)';
+  const oceanStart = darkTheme ? '#0E2036' : '#C5DCF0';
+  const oceanEnd = darkTheme ? '#091626' : '#E2EEF8';
+  const gridColor = darkTheme ? 'rgba(148,184,218,0.17)' : 'rgba(30,64,104,0.16)';
+  const landFill = darkTheme ? '#426282' : '#EDE9DC';
+  const landStroke = darkTheme ? '#7BA3C9' : '#8C8675';
+  const eqColor = darkTheme ? 'rgba(248,113,113,0.42)' : 'rgba(185,28,28,0.28)';
 
   const graticules: string[] = [];
   for (const lat of [-30, 0, 30, 60]) {
@@ -213,10 +214,9 @@ export function renderWorldMapSvg(
     graticules.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${gridColor}" stroke-width="0.7" stroke-dasharray="2 3"/>`);
   }
 
-  // Highlight El Nino equatorial Pacific warm tongue directly on the map
   const [enX1, enY] = project(-165, 0, width, height);
   const [enX2] = project(-84, 0, width, height);
-  const elNinoOval = `<ellipse cx="${((enX1 + enX2) / 2).toFixed(1)}" cy="${enY.toFixed(1)}" rx="${((enX2 - enX1) / 2).toFixed(1)}" ry="8.5" fill="url(#elNinoGlow)" opacity="0.78"/>`;
+  const elNinoOval = `<ellipse cx="${((enX1 + enX2) / 2).toFixed(1)}" cy="${enY.toFixed(1)}" rx="${((enX2 - enX1) / 2).toFixed(1)}" ry="8.5" fill="url(#elNinoGlow)" opacity="0.8"/>`;
 
   const landPaths = CONTINENTS.map((poly) => {
     const pts = poly
@@ -225,7 +225,7 @@ export function renderWorldMapSvg(
         return `${px.toFixed(1)},${py.toFixed(1)}`;
       })
       .join(' ');
-    return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.75" stroke-linejoin="round"/>`;
+    return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="${darkTheme ? '0.85' : '0.75'}" stroke-linejoin="round"/>`;
   }).join('\n    ');
 
   const placed: PlacedPin[] = pinsInput.map((p) => {
@@ -236,7 +236,7 @@ export function renderWorldMapSvg(
       anchorY: ay,
       x: ax,
       y: ay,
-      r: p.isHero ? 8.0 : 5.9,
+      r: p.isHero ? 7.4 : 5.6,
     };
   });
 
@@ -246,23 +246,22 @@ export function renderWorldMapSvg(
     .filter((p) => Math.hypot(p.x - p.anchorX, p.y - p.anchorY) > p.r + 2.5)
     .map((p) => {
       const color = REGION_STYLES[p.region].color;
-      return `<line x1="${p.anchorX.toFixed(1)}" y1="${p.anchorY.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${color}" stroke-width="0.9" opacity="0.7"/><circle cx="${p.anchorX.toFixed(1)}" cy="${p.anchorY.toFixed(1)}" r="1.6" fill="${color}"/>`;
+      return `<line x1="${p.anchorX.toFixed(1)}" y1="${p.anchorY.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${color}" stroke-width="0.85" opacity="0.72"/><circle cx="${p.anchorX.toFixed(1)}" cy="${p.anchorY.toFixed(1)}" r="1.5" fill="${color}"/>`;
     })
     .join('\n    ');
 
-  // Draw wire pins first, gold-haloed hero pins on top
   const ordered = [...placed].sort((a, b) => Number(a.isHero) - Number(b.isHero));
   const pinMarkup = ordered
     .map((p) => {
       const color = REGION_STYLES[p.region].color;
-      const fontSize = p.isHero ? 9.6 : 7.8;
+      const fontSize = p.isHero ? (p.id >= 10 ? 8.3 : 9.1) : 7.5;
       const halo = p.isHero
-        ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r + 2.2).toFixed(1)}" fill="none" stroke="#F59E0B" stroke-width="1.6"/>`
+        ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(p.r + 2.0).toFixed(1)}" fill="none" stroke="#F59E0B" stroke-width="1.5"/>`
         : '';
       return `<g>
       ${halo}
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${color}" stroke="#FFFFFF" stroke-width="${p.isHero ? '1.4' : '0.95'}"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y + (p.isHero ? 3.2 : 2.6)).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-weight="800" font-size="${fontSize}" fill="#FFFFFF">${p.id}</text>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(1)}" fill="${color}" stroke="#FFFFFF" stroke-width="${p.isHero ? '1.3' : '0.9'}"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + (p.isHero ? 3.0 : 2.5)).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans Narrow, Noto Sans, sans-serif" font-weight="800" font-size="${fontSize}" fill="#FFFFFF">${p.id}</text>
     </g>`;
     })
     .join('\n    ');
@@ -293,17 +292,16 @@ export function renderWorldMapSvg(
   <g>
     ${pinMarkup}
   </g>
-  <!-- Unified map legend matching exact pin styling (gold-haloed Hero pin vs solid Wire Brief pin) -->
-  <g transform="translate(8, ${height - 21})">
-    <rect width="206" height="15" rx="2.5" fill="rgba(12,25,44,0.90)"/>
-    <circle cx="11" cy="7.5" r="5.3" fill="none" stroke="#F59E0B" stroke-width="1.3"/>
-    <circle cx="11" cy="7.5" r="3.9" fill="#B91C1C" stroke="#FFFFFF" stroke-width="0.9"/>
-    <text x="20" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.2" font-weight="800" fill="#FFFFFF">1–${heroCount} HERO SCENES</text>
-    <circle cx="106" cy="7.5" r="3.2" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="0.8"/>
-    <text x="113" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.2" font-weight="700" fill="#E2E8F0">${heroCount + 1}–${pinsInput.length} WIRE BRIEFS</text>
+  <g transform="translate(8, ${height - 20})">
+    <rect width="218" height="15" rx="2.5" fill="rgba(12,25,44,0.92)"/>
+    <circle cx="11" cy="7.5" r="5.1" fill="none" stroke="#F59E0B" stroke-width="1.3"/>
+    <circle cx="11" cy="7.5" r="3.7" fill="#B91C1C" stroke="#FFFFFF" stroke-width="0.9"/>
+    <text x="20" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.1" font-weight="800" fill="#FFFFFF">1–${heroCount} DRAWN SCENES</text>
+    <circle cx="117" cy="7.5" r="3.1" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="0.8"/>
+    <text x="124" y="10.6" font-family="Noto Sans, sans-serif" font-size="8.1" font-weight="700" fill="#E2E8F0">${heroCount + 1}–${pinsInput.length} WIRE BRIEFS</text>
   </g>
   <g transform="translate(${width - 134}, 6)">
-    <rect width="128" height="15" rx="2.5" fill="rgba(12,25,44,0.90)"/>
+    <rect width="128" height="15" rx="2.5" fill="rgba(12,25,44,0.92)"/>
     <text x="64" y="10.5" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="8.3" font-weight="800" letter-spacing="0.4" fill="#F8FAFC">GLOBAL DISPATCH MAP</text>
   </g>
 </svg>`;

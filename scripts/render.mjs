@@ -7,7 +7,7 @@ const CHROMIUM = '/usr/local/bin/chromium';
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  let variant = 'archival';
+  let variant = 'monocle13';
   let out = resolve('entry.png');
   let auditDir = null;
   for (let i = 0; i < args.length; i++) {

@@ -12,7 +12,7 @@ import {
 import { renderWorldMapSvg, type MapPinInput } from './worldmap.ts';
 import { renderHeroSceneSvg, renderSparklineSvg } from './illustrations.ts';
 
-export type LayoutVariant = 'archival';
+export type LayoutVariant = 'archival13' | 'monocle13';
 
 function esc(text: string): string {
   return text
@@ -22,10 +22,10 @@ function esc(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-function renderHeroCard(hero: HeroStory, sceneHeight: number): string {
+function renderHeroCard(hero: HeroStory, sceneHeight: number, compactRow = false): string {
   const style = REGION_STYLES[hero.region];
   const sceneSvg = renderHeroSceneSvg(hero.sceneId, 245, sceneHeight);
-  return `<article class="hero-card" style="border-top-color:${style.color}">
+  return `<article class="hero-card ${compactRow ? 'hero-card-r4' : ''}" style="border-top-color:${style.color}">
     <div class="hero-art" style="height:${sceneHeight}px">
       ${sceneSvg}
       <span class="pin-badge" style="background:${style.color}">${hero.id}</span>
@@ -39,8 +39,8 @@ function renderHeroCard(hero: HeroStory, sceneHeight: number): string {
   </article>`;
 }
 
-function renderMarketsCard(): string {
-  const rows = MARKET_ROWS.map((m) => {
+function renderMarketsTape(): string {
+  const cells = MARKET_ROWS.map((m) => {
     const deltaCls =
       m.direction === 'up'
         ? 'delta-up'
@@ -49,31 +49,29 @@ function renderMarketsCard(): string {
           : m.direction === 'warn'
             ? 'delta-warn'
             : 'delta-flat';
-    const spark = renderSparklineSvg(m.spark, m.direction, 38, 15);
-    return `<div class="mkt-row">
-      <div class="mkt-left">
-        <span class="mkt-lbl">${esc(m.label)}</span>
-        <span class="mkt-note">${esc(m.note)}</span>
+    const spark = renderSparklineSvg(m.spark, m.direction, 26, 12);
+    return `<div class="tape-cell">
+      <div class="tape-top">
+        <span class="tape-lbl">${esc(m.label)}</span>
+        <span class="tape-val">${esc(m.value)}</span>
       </div>
-      <div class="mkt-spark">${spark}</div>
-      <div class="mkt-right">
-        <span class="mkt-val">${esc(m.value)}</span>
-        <span class="mkt-delta ${deltaCls}">${esc(m.delta)}</span>
+      <div class="tape-bot">
+        <span class="tape-spark">${spark}</span>
+        <span class="tape-delta ${deltaCls}">${esc(m.delta)}</span>
       </div>
     </div>`;
   }).join('\n');
 
-  return `<aside class="markets-card">
-    <div class="mkt-head">
-      <span>3 DEC MARKETS</span>
-      <span class="mkt-sub">VERIFIED CLOSE</span>
+  return `<section class="markets-tape">
+    <div class="tape-head">
+      <span class="tape-title">3 DEC MARKETS</span>
+      <span class="tape-sub">VERIFIED CLOSE</span>
     </div>
-    <div class="mkt-rows">${rows}</div>
-    <div class="mkt-foot">USD/JPY 160.6 · Gold $3,652 · DXY 105.01</div>
-  </aside>`;
+    <div class="tape-grid">${cells}</div>
+  </section>`;
 }
 
-function renderWireBlock(region: RegionKey, briefs: WireBrief[]): string {
+function renderWireBlock(region: RegionKey, briefs: WireBrief[], softTint = false): string {
   const style = REGION_STYLES[region];
   const ids = briefs.map((b) => b.id);
   const rangeTag = ids.length > 0 ? `#${Math.min(...ids)}–#${Math.max(...ids)}` : '';
@@ -95,7 +93,8 @@ function renderWireBlock(region: RegionKey, briefs: WireBrief[]): string {
     )
     .join('\n');
 
-  return `<section class="wire-block" style="border-color:${style.border}">
+  const bgCss = softTint ? `background:${style.softBg};` : '';
+  return `<section class="wire-block" style="border-color:${style.border};${bgCss}">
     <header class="wire-head" style="background:${style.color}">
       <span>${esc(style.label)}</span>
       <span class="wire-range">${rangeTag}</span>
@@ -104,10 +103,12 @@ function renderWireBlock(region: RegionKey, briefs: WireBrief[]): string {
   </section>`;
 }
 
-export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string {
+export function renderEditionHtml(variant: LayoutVariant = 'monocle13'): string {
+  const isMonocle = variant === 'monocle13';
   const lead = HERO_STORIES[0]!;
-  const row1Heroes = HERO_STORIES.slice(1, 5); // #2-#5
-  const row2Heroes = HERO_STORIES.slice(5, 8); // #6-#8
+  const row2Heroes = HERO_STORIES.slice(1, 5); // #2-#5
+  const row3Heroes = HERO_STORIES.slice(5, 9); // #6-#9
+  const row4Heroes = HERO_STORIES.slice(9, 13); // #10-#13
 
   const slugToId = new Map<string, number>();
   for (const h of HERO_STORIES) slugToId.set(h.slug, h.id);
@@ -118,8 +119,8 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     ...WIRE_BRIEFS.map((b) => ({ id: b.id, lat: b.lat, lon: b.lon, region: b.region, isHero: false })),
   ];
 
-  const mapSvg = renderWorldMapSvg(mapPins, 492, 180);
-  const leadArtSvg = renderHeroSceneSvg(lead.sceneId, 224, 180);
+  const mapSvg = renderWorldMapSvg(mapPins, 488, 167, isMonocle);
+  const leadArtSvg = renderHeroSceneSvg(lead.sceneId, 224, 167);
 
   const blockOrder: RegionKey[] = [
     'europe',
@@ -131,7 +132,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   ];
 
   const wireBlocksHtml = blockOrder
-    .map((rk) => renderWireBlock(rk, WIRE_BRIEFS.filter((b) => b.region === rk)))
+    .map((rk) => renderWireBlock(rk, WIRE_BRIEFS.filter((b) => b.region === rk), isMonocle))
     .join('\n');
 
   const legendDots = blockOrder
@@ -155,7 +156,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   }).join('\n');
 
   const totalStories = HERO_STORIES.length + WIRE_BRIEFS.length;
-  const storyCountLabel = `${totalStories} SOURCED STORIES · ALL 6 CONTINENTS · ${HERO_STORIES.length} DRAWN SCENES`;
+  const storyCountLabel = `${totalStories} SOURCED STORIES · ${HERO_STORIES.length} DRAWN SCENES · ALL 6 CONTINENTS`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -168,7 +169,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     width: 1024px;
     height: 1024px;
     overflow: hidden;
-    background: #F4EFE4;
+    background: ${isMonocle ? '#F6F4EF' : '#F4EFE4'};
     color: #0F172A;
     font-family: 'Noto Sans', 'Liberation Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -183,60 +184,60 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     overflow: hidden;
   }
 
-  /* ZONE A: MASTHEAD (74px) */
+  /* ZONE A: MASTHEAD (70px) */
   .masthead {
-    height: 74px;
-    background: #0D1B2E;
+    height: 70px;
+    background: ${isMonocle ? '#111827' : '#0D1B2E'};
     color: #FFFFFF;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
   }
   .mast-main {
-    height: 55px;
-    padding: 4px 12px 3px;
+    height: 52px;
+    padding: 3px 12px 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 3px solid #C8232C;
+    border-bottom: 3px solid ${isMonocle ? '#DC2626' : '#C8232C'};
   }
   .mast-eyebrow {
-    font-size: 9.4px;
+    font-size: 9px;
     font-weight: 800;
     letter-spacing: 2.2px;
     color: #F59E0B;
-    line-height: 1.1;
+    line-height: 1.05;
   }
   .mast-date {
     font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 29.8px;
+    font-size: 29.5px;
     font-weight: 800;
     letter-spacing: 0.4px;
-    line-height: 1.05;
+    line-height: 1.04;
     color: #FFFFFF;
   }
   .mast-right { text-align: right; }
   .mast-scope {
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 800;
     color: #FDE68A;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.25px;
   }
   .mast-window {
-    font-size: 9.5px;
+    font-size: 9.3px;
     font-weight: 600;
     color: #CBD5E1;
     margin-top: 2px;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.25px;
   }
   .mast-sub {
-    height: 19px;
-    background: #15253E;
+    height: 18px;
+    background: ${isMonocle ? '#1F2937' : '#15253E'};
     padding: 0 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 8.6px;
+    font-size: 8.5px;
   }
   .leg-wrap { display: flex; align-items: center; gap: 10px; }
   .leg-item {
@@ -245,7 +246,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     gap: 4px;
     font-weight: 700;
     color: #F1F5F9;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.2px;
   }
   .leg-dot {
     display: inline-block;
@@ -256,37 +257,36 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   }
   .mast-wires { color: #94A3B8; font-weight: 600; letter-spacing: 0.2px; }
 
-  /* MAIN BODY (886px: 6 top + 182 + 6 + 140 + 6 + 140 + 6 + 396 + 4 bottom) */
+  /* MAIN BODY: EXACT 892px = 5pt + 174 + 5 + 134 + 5 + 134 + 5 + 126 + 5 + 30 + 5 + 260 + 4pb */
   .content {
-    height: 886px;
-    padding: 6px 10px 4px;
+    height: 892px;
+    padding: 5px 10px 4px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
-  /* ZONE B1: LEAD HERO #1 + WORLD MAP (182px) */
+  /* ROW 1: LEAD HERO #1 + GLOBAL DISPATCH MAP (170px) */
   .top-band {
-    height: 182px;
+    height: 170px;
     display: grid;
-    grid-template-columns: 504px 492px;
+    grid-template-columns: 508px 488px;
     gap: 8px;
     flex-shrink: 0;
   }
-
   .lead-card {
     background: #FFFFFF;
     border: 1px solid #C6BCA8;
     border-top: 3px solid #B91C1C;
     display: flex;
     overflow: hidden;
-    height: 182px;
+    height: 170px;
   }
   .lead-art {
     position: relative;
     width: 224px;
-    height: 179px;
+    height: 167px;
     flex-shrink: 0;
     overflow: hidden;
     background: #6E8BA8;
@@ -294,76 +294,81 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   .lead-art svg { display: block; width: 100%; height: 100%; }
   .lead-copy {
     flex: 1;
-    padding: 7px 10px 6px;
+    padding: 6px 10px 5px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
   .lead-kicker {
-    font-size: 8.9px;
+    font-size: 8.8px;
     font-weight: 800;
     color: #B91C1C;
-    letter-spacing: 0.65px;
+    letter-spacing: 0.6px;
     margin-bottom: 2px;
   }
   .lead-hl {
     font-family: 'Noto Serif Display', 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 18.2px;
+    font-size: 18px;
     font-weight: 800;
-    line-height: 1.12;
-    color: #0B1220;
-    margin-bottom: 5px;
+    line-height: 1.11;
+    color: #09111F;
+    margin-bottom: 4.5px;
   }
   .lead-stat {
     background: #FEF2F2;
     border-left: 3px solid #B91C1C;
     color: #991B1B;
-    font-size: 10.2px;
+    font-size: 9.8px;
     font-weight: 800;
     padding: 2.5px 6px;
-    letter-spacing: 0.2px;
-    margin-bottom: 5px;
+    letter-spacing: 0.15px;
+    margin-bottom: 4.5px;
   }
   .lead-deck {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
     font-size: 11.4px;
-    line-height: 1.24;
+    line-height: 1.22;
     color: #1F2937;
     flex: 1;
     overflow: hidden;
   }
   .lead-src {
-    font-size: 8.9px;
+    font-size: 8.8px;
     font-weight: 700;
     color: #64748B;
     margin-top: 2px;
   }
-
   .map-card {
-    height: 182px;
-    background: #C7DDF0;
-    border: 1px solid #C6BCA8;
-    border-top: 3px solid #0D1B2E;
+    height: 170px;
+    background: ${isMonocle ? '#10243C' : '#C5DCF0'};
+    border: 1px solid ${isMonocle ? '#1E3A5F' : '#C6BCA8'};
+    border-top: 3px solid ${isMonocle ? '#DC2626' : '#0D1B2E'};
     overflow: hidden;
   }
   .map-card svg { display: block; width: 100%; height: 100%; }
 
-  /* ZONES B2 & C: HERO ROWS (140px each) */
+  /* ROWS 2, 3 (134px) & ROW 4 (130px): 12 ILLUSTRATED EDITORIAL CARDS */
   .hero-row {
-    height: 140px;
+    height: 134px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     flex-shrink: 0;
   }
+  .hero-row-r4 {
+    height: 130px;
+  }
   .hero-card {
-    height: 140px;
+    height: 134px;
     background: #FFFFFF;
     border: 1px solid #C6BCA8;
     border-top: 2.5px solid #1D4ED8;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+  .hero-card-r4 {
+    height: 130px;
   }
   .hero-art {
     position: relative;
@@ -377,57 +382,57 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     position: absolute;
     top: 4px;
     left: 4px;
-    min-width: 19px;
-    height: 19px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 4px;
     border-radius: 99px;
     color: #FFFFFF;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1.6px solid #FFFFFF;
+    border: 1.5px solid #FFFFFF;
     box-shadow: 0 0 0 1.4px #F59E0B, 0 1px 3px rgba(0,0,0,0.45);
   }
-  .pin-lead { min-width: 22px; height: 22px; font-size: 12.5px; top: 6px; left: 6px; }
+  .pin-lead { min-width: 22px; height: 22px; font-size: 12.2px; top: 6px; left: 6px; }
   .place-pill {
     position: absolute;
     bottom: 3px;
     left: 4px;
     background: rgba(11, 21, 38, 0.88);
     color: #F8FAFC;
-    font-size: 8.2px;
+    font-size: 8px;
     font-weight: 800;
-    letter-spacing: 0.35px;
+    letter-spacing: 0.3px;
     padding: 1.5px 5px;
     border-radius: 2px;
   }
   .hero-body {
     flex: 1;
-    padding: 4.5px 7.5px 3px;
+    padding: 4px 7px 3px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
   .hero-hl {
     font-family: 'Noto Serif', 'Liberation Serif', serif;
-    font-size: 12px;
+    font-size: 11.8px;
     font-weight: 800;
-    line-height: 1.14;
+    line-height: 1.13;
     color: #09111F;
-    margin-bottom: 2.5px;
+    margin-bottom: 2px;
   }
   .hero-deck {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.6px;
-    line-height: 1.18;
+    font-size: 10.3px;
+    line-height: 1.16;
     color: #1F2937;
     flex: 1;
     overflow: hidden;
   }
   .hero-src {
-    font-size: 8.5px;
+    font-size: 8.2px;
     font-weight: 700;
     color: #64748B;
     margin-top: 1px;
@@ -435,87 +440,77 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     overflow: hidden;
   }
 
-  /* MARKETS CARD — 4 crisp high-legibility rows at 11-12px + 9px notes */
-  .markets-card {
-    height: 140px;
-    background: #0F1D32;
-    color: #F8FAFC;
+  /* ROW 5: FULL-WIDTH 6-TICKER MARKETS TAPE (30px) */
+  .markets-tape {
+    height: 30px;
+    background: ${isMonocle ? '#111827' : '#0D1B2E'};
     border: 1px solid #1E3A5F;
-    border-top: 2.5px solid #F59E0B;
+    border-left: 3.5px solid #F59E0B;
     display: flex;
-    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
     overflow: hidden;
   }
-  .mkt-head {
-    padding: 3px 8px;
+  .tape-head {
+    width: 96px;
     background: #172B47;
+    padding: 2px 7px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 9.5px;
-    font-weight: 800;
-    color: #FDE68A;
-    letter-spacing: 0.35px;
+    flex-direction: column;
+    justify-content: center;
+    border-right: 1px solid rgba(148,163,184,0.28);
     flex-shrink: 0;
   }
-  .mkt-sub { font-size: 8px; color: #94A3B8; font-weight: 700; }
-  .mkt-rows {
+  .tape-title { font-size: 9.2px; font-weight: 800; color: #FDE68A; line-height: 1.1; letter-spacing: 0.2px; }
+  .tape-sub { font-size: 7.4px; font-weight: 700; color: #94A3B8; line-height: 1.1; }
+  .tape-grid {
     flex: 1;
-    padding: 2px 8px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    align-items: center;
+  }
+  .tape-cell {
+    height: 28px;
+    padding: 1.5px 7px;
     display: flex;
     flex-direction: column;
-    justify-content: space-evenly;
+    justify-content: center;
+    border-right: 1px solid rgba(148,163,184,0.2);
     overflow: hidden;
   }
-  .mkt-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-    border-bottom: 1px solid rgba(148,163,184,0.16);
-    padding: 1px 0;
-  }
-  .mkt-row:last-child { border-bottom: none; }
-  .mkt-left { display: flex; flex-direction: column; min-width: 68px; }
-  .mkt-lbl { font-size: 11.4px; font-weight: 800; color: #FFFFFF; line-height: 1.05; }
-  .mkt-note { font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif; font-size: 9px; color: #94A3B8; line-height: 1.08; }
-  .mkt-spark { flex-shrink: 0; display: flex; align-items: center; }
-  .mkt-right {
-    text-align: right;
+  .tape-cell:last-child { border-right: none; }
+  .tape-top {
     display: flex;
     align-items: baseline;
-    gap: 4px;
-    justify-content: flex-end;
-    min-width: 92px;
+    justify-content: space-between;
+    line-height: 1.05;
   }
-  .mkt-val { font-size: 11.6px; font-weight: 800; color: #FFFFFF; line-height: 1.05; }
-  .mkt-delta { font-size: 9.2px; font-weight: 800; padding: 1px 3.5px; border-radius: 2px; line-height: 1.05; }
-  .delta-up { background: rgba(16,185,129,0.25); color: #6EE7B7; }
-  .delta-down { background: rgba(239,68,68,0.27); color: #FCA5A5; }
-  .delta-warn { background: rgba(245,158,11,0.27); color: #FCD34D; }
+  .tape-lbl { font-size: 9.6px; font-weight: 800; color: #CBD5E1; }
+  .tape-val { font-size: 10.8px; font-weight: 800; color: #FFFFFF; }
+  .tape-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1px;
+  }
+  .tape-spark { display: inline-flex; align-items: center; }
+  .tape-delta { font-size: 8.6px; font-weight: 800; padding: 0.5px 3.5px; border-radius: 2px; line-height: 1; }
+  .delta-up { background: rgba(16,185,129,0.26); color: #6EE7B7; }
+  .delta-down { background: rgba(239,68,68,0.28); color: #FCA5A5; }
+  .delta-warn { background: rgba(245,158,11,0.28); color: #FCD34D; }
   .delta-flat { background: rgba(148,163,184,0.24); color: #CBD5E1; }
-  .mkt-foot {
-    padding: 2.5px 6px;
-    background: #091322;
-    font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 8.8px;
-    color: #E2E8F0;
-    font-weight: 700;
-    text-align: center;
-    flex-shrink: 0;
-  }
 
-  /* ZONE D: GLOBAL WIRE MATRIX (396px = 194 + 8 + 194) — 13px bold headlines + 11px detail lines */
+  /* ROW 6: SLEEK 6x3 REGIONAL WIRE DIGEST (260px = 127 + 6 + 127) — 13px BOLD HEADLINES! */
   .wire-grid {
-    height: 396px;
+    height: 260px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 194px);
-    gap: 8px;
+    grid-template-rows: repeat(2, 127px);
+    gap: 6px 8px;
     flex-shrink: 0;
   }
   .wire-block {
-    height: 194px;
+    height: 127px;
     background: #FFFFFF;
     border: 1px solid #C6BCA8;
     display: flex;
@@ -523,22 +518,22 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     overflow: hidden;
   }
   .wire-head {
-    height: 21px;
+    height: 19px;
     padding: 0 8px;
     color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 10.2px;
+    font-size: 9.8px;
     font-weight: 800;
     letter-spacing: 0.45px;
     flex-shrink: 0;
   }
-  .wire-range { font-size: 9px; opacity: 0.94; font-weight: 700; }
+  .wire-range { font-size: 8.6px; opacity: 0.94; font-weight: 700; }
   .wire-list { flex: 1; display: flex; flex-direction: column; }
   .brief-item {
     flex: 1;
-    padding: 3px 7px;
+    padding: 2px 7px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -547,12 +542,12 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   }
   .brief-item:last-child { border-bottom: none; }
   .brief-pin {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
     border-radius: 3px;
     color: #FFFFFF;
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.6px;
+    font-size: 10.2px;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -565,67 +560,63 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 1.5px;
+    gap: 1px;
     overflow: hidden;
   }
   .brief-head-line {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
     font-size: 13px;
-    line-height: 1.12;
+    line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
   }
   .brief-place {
     font-weight: 800;
     text-transform: uppercase;
-    font-size: 10.6px;
+    font-size: 10.4px;
     letter-spacing: 0.15px;
     margin-right: 4px;
   }
-  .brief-lead {
-    color: #09111F;
-    font-weight: 800;
-    font-size: 13px;
-  }
+  .brief-lead { color: #09111F; font-weight: 800; font-size: 13px; }
   .brief-sub-line {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 11px;
-    line-height: 1.15;
+    font-size: 10.6px;
+    line-height: 1.12;
     color: #273449;
     white-space: nowrap;
     overflow: hidden;
   }
   .brief-detail { color: #273449; }
-  .brief-src { color: #64748B; font-size: 9.6px; font-weight: 700; margin-left: 3px; }
+  .brief-src { color: #64748B; font-size: 9.4px; font-weight: 700; margin-left: 3px; }
 
-  /* ZONE E: VERIFIED DAY ARC & TIMELINE + FOOTER (64px) */
-  .timeline-zone { height: 64px; display: flex; flex-direction: column; flex-shrink: 0; }
+  /* ZONE E: VERIFIED DAY ARC + FOOTER (62px) */
+  .timeline-zone { height: 62px; display: flex; flex-direction: column; flex-shrink: 0; }
   .tl-bar {
-    height: 50px;
-    background: #0D1B2E;
+    height: 48px;
+    background: ${isMonocle ? '#111827' : '#0D1B2E'};
     border-top: 2.5px solid #C8232C;
-    padding: 4px 10px;
+    padding: 3px 10px;
     display: flex;
     align-items: center;
     gap: 8px;
   }
   .tl-label {
-    width: 64px;
+    width: 58px;
     flex-shrink: 0;
     border-right: 1px solid rgba(148,163,184,0.35);
     padding-right: 6px;
   }
-  .tl-label-top { font-size: 9.8px; font-weight: 800; color: #F59E0B; letter-spacing: 0.4px; line-height: 1.1; }
-  .tl-label-sub { font-size: 8.6px; font-weight: 700; color: #CBD5E1; line-height: 1.18; }
+  .tl-label-top { font-size: 9.6px; font-weight: 800; color: #F59E0B; letter-spacing: 0.35px; line-height: 1.1; }
+  .tl-label-sub { font-size: 8.4px; font-weight: 700; color: #CBD5E1; line-height: 1.15; }
   .tl-track { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
   .tl-node { display: flex; flex-direction: column; overflow: hidden; }
-  .tl-top { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+  .tl-top { display: flex; align-items: center; gap: 4px; margin-bottom: 1.5px; }
   .tl-pin {
     width: 15px;
     height: 15px;
     border-radius: 50%;
     color: #FFFFFF;
-    font-size: 8.8px;
+    font-size: 8.6px;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
@@ -635,7 +626,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   }
   .tl-utc {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 10.2px;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.2px;
     white-space: nowrap;
@@ -644,7 +635,7 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
   .tl-phase { color: #93C5FD; }
   .tl-txt {
     font-family: 'Liberation Sans Narrow', 'Noto Sans', sans-serif;
-    font-size: 11px;
+    font-size: 10.8px;
     font-weight: 700;
     line-height: 1.12;
     color: #F8FAFC;
@@ -702,13 +693,21 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
       </article>
       <div class="map-card">${mapSvg}</div>
     </section>
+
     <section class="hero-row">
-      ${row1Heroes.map((h) => renderHeroCard(h, 62)).join('\n')}
+      ${row2Heroes.map((h) => renderHeroCard(h, 60, false)).join('\n')}
     </section>
+
     <section class="hero-row">
-      ${row2Heroes.map((h) => renderHeroCard(h, 62)).join('\n')}
-      ${renderMarketsCard()}
+      ${row3Heroes.map((h) => renderHeroCard(h, 60, false)).join('\n')}
     </section>
+
+    <section class="hero-row hero-row-r4">
+      ${row4Heroes.map((h) => renderHeroCard(h, 54, true)).join('\n')}
+    </section>
+
+    ${renderMarketsTape()}
+
     <section class="wire-grid">
       ${wireBlocksHtml}
     </section>
@@ -724,13 +723,13 @@ export function renderEditionHtml(_variant: LayoutVariant = 'archival'): string 
     </div>
     <div class="footer-bar">
       <span>THE WORLD IN ONE DAY · THURSDAY 3 DECEMBER 2026 · ALL ${totalStories} STORIES VERIFIED FROM PRIMARY SOURCES DATED 3 DEC 2026</span>
-      <span>1024×1024 ILLUSTRATED FRONT PAGE</span>
+      <span>1024×1024 ILLUSTRATED FRONT PAGE · 13 DRAWN SCENES</span>
     </div>
   </footer>
 </div>
 <script>
 window.addEventListener('load', () => {
-  const selectors = ['.lead-copy', '.lead-deck', '.hero-body', '.hero-deck', '.brief-item', '.brief-head-line', '.brief-sub-line', '.tl-node', '.tl-txt', '.mkt-rows', '.markets-card'];
+  const selectors = ['.lead-copy', '.lead-deck', '.hero-body', '.hero-deck', '.brief-item', '.brief-head-line', '.brief-sub-line', '.tl-node', '.tl-txt', '.tape-cell'];
   const overflows = [];
   for (const sel of selectors) {
     document.querySelectorAll(sel).forEach((el, idx) => {
